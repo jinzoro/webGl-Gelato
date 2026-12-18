@@ -133,3 +133,30 @@ h2{font-family:var(--serif);font-size:clamp(2.4rem,6vw,4.8rem);line-height:.98;l
 }
 
 body.menu-open #cursor span{background:#fff;color:var(--accent)}
+
+/* order drawer */
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:70;background:#fffaf0;color:#2b1a1f;transform:translateX(105%);transition:transform .6s cubic-bezier(.7,0,.2,1);display:flex;flex-direction:column;padding:24px;box-shadow:-30px 0 60px -30px #0006}
+#drawer.open{transform:none}
+#scrim{position:fixed;inset:0;z-index:65;background:#2b1a1f66;opacity:0;pointer-events:none;transition:opacity .4s}
+#scrim.on{opacity:1;pointer-events:auto}
+.dr-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.dr-head h3{font-family:var(--serif);font-size:2rem}
+#drawer .pill{border-color:#2b1a1f;color:#2b1a1f}
+#drawer .pill:hover{background:#2b1a1f;color:#fffaf0}
+#drawerList{list-style:none;flex:1;overflow:auto;display:grid;gap:10px;align-content:start}
+#drawerList li{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 8px 20px -14px #0005}
+#drawerList li b{display:block;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+#drawerList li button{border:0;background:none;color:#b3002d;font-weight:700;font-size:.8rem;text-decoration:underline}
+.dr-empty{color:#6f565c;padding:16px 4px}
+.dr-foot{padding-top:16px}
+.dr-total{font-family:var(--serif);font-size:1.6rem;margin-bottom:6px;min-height:0}
+.dr-foot .fine{font-size:.74rem;color:#6f565c;text-align:center;margin-top:10px}
+.btn.big{width:100%;text-align:center;padding:16px}
+#drawer .btn{background:#25d366;border-color:#25d366;color:#06361b}
+#drawer .btn:hover{background:#1ebe5a;border-color:#1ebe5a;color:#fff}
+
+/* no webgl fallback */
+#nogl{position:fixed;inset:0;z-index:300;background:#ffe6d6;display:grid;place-content:center;gap:16px;text-align:center;padding:24px;justify-items:center}
+#nogl[hidden]{display:none}
+#nogl h1{font-family:var(--serif);font-size:4rem}
+@media(max-width:800px){.top-r{gap:6px}.pill{padding:8px 11px;font-size:.74rem}.top-r #mute{display:none}.logo small{display:none}}

@@ -1,13 +1,6 @@
 import * as THREE from 'three';
 import { lerp, clamp } from '../materials.js';
-
-export const INGREDIENTS = [
-  { word: 'Pistacchio', line: 'Green, nutty, unmistakable.' },
-  { word: 'Nocciola',   line: 'Toasted until it smells like a hug.' },
-  { word: 'Limone',     line: 'Sunshine with a sharp edge.' },
-  { word: 'Fragola',    line: 'Ripe, red and ridiculously juicy.' },
-  { word: 'Caffè',      line: 'The espresso that wakes up the cream.' },
-];
+import { INGREDIENTS } from '../config.js';
 
 function cv(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 const lathe = (fn, n = 28) => new THREE.LatheGeometry(Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return new THREE.Vector2(Math.max(0.0001, fn(t)[0]), fn(t)[1]); }), 28);
@@ -37,7 +30,7 @@ export function createIngredients(ctx) {
     camAt(f, fit, out) { const e = f; out.pos.set(Math.sin(f * 5) * 1.3, Math.cos(f * 4) * 0.6 + 0.3, lerp(15, -9, e) * (fit > 1 ? 1 : 1)); out.look.set(Math.sin(f * 5 + 0.6) * 1.2, 0, out.pos.z - 10); out.fov = 52; },
     update({ dt, t, f }) {
       const word = clamp(Math.floor(f * INGREDIENTS.length), 0, INGREDIENTS.length - 1);
-      if (word !== idxWord) { idxWord = word; api.onWord?.(word); }
+      if (word !== idxWord) { idxWord = word; api.index = word; api.onWord?.(word); }
       meshes.forEach((m, ki) => {
         m.pulse += ((ki === word ? 1 : 0) - m.pulse) * (1 - Math.pow(0.01, dt));
         m.data.forEach((o, i) => {

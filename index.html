@@ -1,10 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Capriso — Passione di Gelato</title>
-<meta name="description" content="Capriso — Passione di Gelato. Step inside an immersive 3D gelateria." />
+<meta name="description" content="Capriso — Passione di Gelato. Entrez dans une gelateria 3D immersive : vitrine, laboratoire, formats et ingrédients." />
+<meta name="theme-color" content="#ffe6d6" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Capriso — Passione di Gelato" />
+<meta property="og:description" content="Capriso — Passione di Gelato. Entrez dans une gelateria 3D immersive : vitrine, laboratoire, formats et ingrédients." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍨%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body data-theme="light">
@@ -15,9 +20,10 @@
   <header class="top">
     <a class="logo" href="#" data-go="0" data-cursor="Home">Capriso<small>Passione di Gelato</small></a>
     <div class="top-r">
-      <button class="pill" id="mute" aria-label="Toggle sound" data-cursor="Sound">♪ on</button>
-      <button class="pill" id="orderBtn" data-cursor="Order">Order <b id="orderCount">0</b></button>
-      <button class="pill solid" id="menuBtn" data-cursor="Menu">Menu</button>
+      <button class="pill" id="langBtn" aria-label="Langue / Language" data-cursor="Lang">EN</button>
+      <button class="pill" id="mute" aria-label="Sound" data-cursor="Sound" data-i18n="nav.sound">♪ son</button>
+      <button class="pill" id="orderBtn" data-cursor="Order"><span data-i18n="nav.order">Commande</span> <b id="orderCount">0</b></button>
+      <button class="pill solid" id="menuBtn" data-cursor="Menu" data-i18n="nav.menu">Menu</button>
     </div>
   </header>
 
@@ -26,34 +32,34 @@
   <!-- 0 · hero -->
   <section class="scene" id="s-hero">
     <div class="block left">
-      <p class="eyebrow r" style="--i:0">Benvenuti</p>
+      <p class="eyebrow r" style="--i:0" data-i18n="hero.eyebrow">Bienvenue</p>
       <h1 class="r" style="--i:1"><span class="big">Capriso</span><em>Passione di Gelato</em></h1>
-      <p class="lead r" style="--i:2">Step inside. Everything here moves, melts and answers back. Touch the gelato clouds, then follow the scoops into the shop.</p>
-      <div class="cta r" style="--i:3"><button class="btn" data-go="1" data-cursor="Enter">Enter the vetrina</button><button class="btn ghost" data-go="3" data-cursor="Go">See every format</button></div>
+      <p class="lead r" style="--i:2" data-i18n="hero.lead"></p>
+      <div class="cta r" style="--i:3"><button class="btn" data-go="1" data-cursor="Enter" data-i18n="hero.cta1"></button><button class="btn ghost" data-go="3" data-cursor="Go" data-i18n="hero.cta2"></button></div>
     </div>
-    <div class="scrollhint r" style="--i:5"><span></span>scroll to fly</div>
+    <div class="scrollhint r" style="--i:5"><span></span><i data-i18n="hero.scroll" style="font-style:normal"></i></div>
   </section>
 
-  <!-- 1 · vetrina -->
+  <!-- 1 · vitrine -->
   <section class="scene" id="s-vetrina">
     <div class="block top-left">
-      <p class="eyebrow r" style="--i:0">01 — La Vetrina</p>
-      <h2 class="r" style="--i:1">Walk the <em>counter.</em></h2>
-      <p class="lead small r" style="--i:2">Scroll to glide along the display. Hover a tub, click it, and a scoop flies into your cup.</p>
+      <p class="eyebrow r" style="--i:0" data-i18n="vet.eyebrow"></p>
+      <h2 class="r" style="--i:1" data-i18n="vet.title"></h2>
+      <p class="lead small r" style="--i:2" data-i18n="vet.lead"></p>
     </div>
     <div class="cup-panel r" style="--i:3">
-      <p class="eyebrow">Your cup · <b id="cupCount">0</b>/3</p>
-      <p id="cupList">Nothing yet. Click a flavor.</p>
-      <div class="cta"><button class="btn small" id="cupOrder" data-cursor="Order">Order this cup</button><button class="btn small ghost" id="cupClear" data-cursor="Clear">Clear</button></div>
+      <p class="eyebrow"><span data-i18n="cup.title">Votre coupe</span> · <b id="cupCount">0</b>/3</p>
+      <p id="cupList"></p>
+      <div class="cta"><button class="btn small" id="cupOrder" data-cursor="Add" data-i18n="cup.order"></button><button class="btn small ghost" id="cupClear" data-cursor="Clear" data-i18n="cup.clear"></button></div>
     </div>
   </section>
 
   <!-- 2 · lab -->
   <section class="scene" id="s-lab">
     <div class="block left">
-      <p class="eyebrow r" style="--i:0">02 — Il Laboratorio</p>
-      <h2 class="r" style="--i:1">Slow churn.<br/>Cold hands.<br/><em>Warm hearts.</em></h2>
-      <p class="lead small r" style="--i:2">Gelato is churned slowly, with less air and more flavor. Pick a flavor to recolor the batch, then press and drag the surface to stir it yourself.</p>
+      <p class="eyebrow r" style="--i:0" data-i18n="lab.eyebrow"></p>
+      <h2 class="r" style="--i:1" data-i18n="lab.title"></h2>
+      <p class="lead small r" style="--i:2" data-i18n="lab.lead"></p>
       <div class="chips r" style="--i:3" id="labChips"></div>
     </div>
   </section>
@@ -61,19 +67,23 @@
   <!-- 3 · formats -->
   <section class="scene" id="s-formats">
     <div class="block left fm">
-      <p class="eyebrow r" style="--i:0">03 — I Formati · <span id="fmIdx">01</span> / 06</p>
+      <p class="eyebrow r" style="--i:0"><span data-i18n="fm.eyebrow"></span> · <span id="fmIdx">01</span> / 06</p>
       <h2 class="r fm-name" style="--i:1" id="fmName">Coppetta</h2>
-      <p class="eyebrow sub r" style="--i:2" id="fmSub">The cup</p>
+      <p class="eyebrow sub r" style="--i:2" id="fmSub"></p>
       <p class="lead small r" style="--i:3" id="fmDesc"></p>
-      <div class="cta r" style="--i:4"><button class="btn small ghost" id="fmPrev" data-cursor="Prev">← Prev</button><button class="btn small" id="fmNext" data-cursor="Next">Next →</button></div>
+      <div class="cta r" style="--i:4">
+        <button class="btn small ghost" id="fmPrev" data-cursor="Prev" data-i18n="fm.prev"></button>
+        <button class="btn small ghost" id="fmNext" data-cursor="Next" data-i18n="fm.next"></button>
+        <button class="btn small" id="fmAdd" data-cursor="Add" data-i18n="fm.add"></button>
+      </div>
     </div>
   </section>
 
   <!-- 4 · ingredients -->
   <section class="scene" id="s-ingredients">
     <div class="block left ing">
-      <p class="eyebrow r" style="--i:0">04 — Ingredienti</p>
-      <h2 class="ing-word r" style="--i:1" id="ingWord">Pistacchio</h2>
+      <p class="eyebrow r" style="--i:0" data-i18n="ing.eyebrow"></p>
+      <h2 class="ing-word r" style="--i:1" id="ingWord">Pistache</h2>
       <p class="lead r" style="--i:2" id="ingLine"></p>
     </div>
   </section>
@@ -81,26 +91,39 @@
   <!-- 5 · finale -->
   <section class="scene" id="s-finale">
     <div class="block left">
-      <p class="eyebrow r" style="--i:0">05 — Vieni a trovarci</p>
-      <h2 class="r" style="--i:1">See you<br/><em>at the counter.</em></h2>
+      <p class="eyebrow r" style="--i:0" data-i18n="end.eyebrow"></p>
+      <h2 class="r" style="--i:1" data-i18n="end.title"></h2>
       <div class="info r" style="--i:2">
-        <div><b>Address</b><span>Add the shop address here</span></div>
-        <div><b>Hours</b><span>Add opening hours here</span></div>
+        <div><b data-i18n="end.addr"></b><span data-i18n="end.addrv"></span></div>
+        <div><b data-i18n="end.hours"></b><span data-i18n="end.hoursv"></span></div>
       </div>
-      <div class="cta r" style="--i:3"><a class="btn" id="igLink" target="_blank" rel="noopener" data-cursor="Open">Follow on Instagram</a><button class="btn ghost" data-go="0" data-cursor="Top">Back to the start</button></div>
+      <div class="cta r" style="--i:3"><a class="btn" id="igLink" target="_blank" rel="noopener" data-cursor="Open" data-i18n="end.ig"></a><button class="btn ghost" data-go="0" data-cursor="Top" data-i18n="end.top"></button></div>
     </div>
   </section>
 </div>
 
 <div id="menu" aria-hidden="true">
-  <button class="menu-close pill" id="menuClose" data-cursor="Close">Close ✕</button>
+  <button class="menu-close pill" id="menuClose" data-cursor="Close" data-i18n="nav.close"></button>
   <ol id="menuList"></ol>
   <p class="menu-foot">Capriso — Passione di Gelato</p>
 </div>
+
+<aside id="drawer" aria-hidden="true">
+  <div class="dr-head"><h3 data-i18n="drawer.title"></h3><button class="pill" id="drawerClose" data-cursor="Close" data-i18n="drawer.close"></button></div>
+  <ul id="drawerList"></ul>
+  <div class="dr-foot">
+    <div class="dr-total" id="drawerTotal"></div>
+    <button class="btn big" id="drawerSend" data-cursor="Open" data-i18n="drawer.send"></button>
+    <p class="fine" data-i18n="drawer.note"></p>
+  </div>
+</aside>
+<div id="scrim"></div>
+
 <div id="curtain"></div>
 <div id="tip"></div>
 <div id="toast"></div>
 <div id="cursor"><span></span></div>
+<div id="nogl" hidden><h1>Capriso</h1><p data-i18n="nogl.title"></p><p data-i18n="nogl.text"></p><a class="btn" href="https://www.instagram.com/capriso_passionedigelato/" target="_blank" rel="noopener">Instagram</a></div>
 <div id="loader"><div class="ld-name">Capriso</div><div class="ld-bar"><i></i></div></div>
 <script type="module" src="/src/main.js"></script>
 </body>

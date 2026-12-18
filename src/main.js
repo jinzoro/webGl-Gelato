@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BRAND, FLAVORS, FORMATS, SCENES, MOVE_LEN, SPRINKLES } from './config.js';
+import { BRAND, FLAVORS, FORMATS, SCENES, MOVE_LEN, SPRINKLES, ORDER, INGREDIENTS, FLAVOR_OF_DAY } from './config.js';
+import { t as tr, L, cur as curLabel, lang, setLang, onLang, applyStatic } from './i18n.js';
 import { uTime, easeInOut, clamp } from './materials.js';
 import { sfx, toggleMute, isMuted } from './audio.js';
 import { createHero } from './stations/hero.js';
 import { createVetrina } from './stations/vetrina.js';
 import { createLab } from './stations/lab.js';
 import { createFormats } from './stations/formats.js';
-import { createIngredients, INGREDIENTS } from './stations/ingredients.js';
+import { createIngredients } from './stations/ingredients.js';
 import { createFinale } from './stations/finale.js';
 
 const $ = id => document.getElementById(id);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+{ const c = document.createElement('canvas');
+  if (!(c.getContext('webgl2') || c.getContext('webgl'))) { applyStatic(); $('nogl').hidden = false; $('loader').remove(); throw new Error('WebGL unavailable'); } }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ------------------------------------------------------------------ *
@@ -51,7 +55,7 @@ const ctx = {
   camera, scene, input, scrollVel: 0,
   ray: (x, y) => { ray.setFromCamera(v2.set(x, y), camera); return ray; },
   setCursor: name => { if (name) stCursor = name; },
-  setTip: f => { const t = $('tip'); if (!f) t.classList.remove('show'); else { t.innerHTML = `<b>${f.name}</b><span>${f.note}</span>`; t.classList.add('show'); } },
+  setTip: f => { const el = $('tip'); if (!f) el.classList.remove('show'); else { el.innerHTML = `<b>${f.name}</b><span>${L(f.note)}</span>${f.id === FLAVOR_OF_DAY ? `<span style="display:block;margin-top:4px;color:#e8743b;font-weight:800">★ ${tr('tip.today')}</span>` : ''}`; el.classList.add('show'); } },
   toast: msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); },
 };
 const toast = ctx.toast;
@@ -114,42 +118,74 @@ let jumping = false;
 async function jumpTo(i, frac = 0) {
   if (jumping) return; jumping = true; closeMenu();
   const target = dwellStart[i] + clamp(frac) * dwellLen[i] * 0.98 + 2;
+  if (RM) { scrollTo({ top: target, behavior: 'instant' }); smoothY = lastSmooth = scrollY; jumping = false; return; }
   sfx.whoosh(); curtain.style.setProperty('--c', SCENES[i].accent); curtain.classList.add('cover');
   await wait(1000); scrollTo({ top: target, behavior: 'instant' }); smoothY = lastSmooth = scrollY;
   curtain.classList.add('exit'); await wait(1000);
   curtain.classList.add('reset'); curtain.classList.remove('cover', 'exit'); void curtain.offsetWidth; curtain.classList.remove('reset'); jumping = false;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); jumpTo(+b.dataset.go); } });
-const menu = $('menu'), openMenu = () => { menu.classList.add('open'); menu.setAttribute('aria-hidden', 'false'); sfx.pop(500); }, closeMenu = () => { document.body.classList.remove('menu-open'); menu.classList.remove('open'); menu.setAttribute('aria-hidden', 'true'); };
+const menu = $('menu'),
+  openMenu = () => { document.body.classList.add('menu-open'); menu.classList.add('open'); menu.setAttribute('aria-hidden', 'false'); sfx.pop(500); },
+  closeMenu = () => { document.body.classList.remove('menu-open'); menu.classList.remove('open'); menu.setAttribute('aria-hidden', 'true'); };
 $('menuBtn').onclick = openMenu; $('menuClose').onclick = closeMenu;
-SCENES.forEach((s, i) => {
-  const li = document.createElement('li'); li.innerHTML = `<button style="--i:${i}" data-go="${i}" data-cursor="Fly"><small>0${i + 1}</small>${s.label}</button>`; $('menuList').append(li);
-  const b = document.createElement('button'); b.setAttribute('aria-label', s.label); b.dataset.go = i; b.dataset.cursor = s.label; b.innerHTML = `<span>${s.label}</span>`; $('rail').append(b);
-});
+function buildNav() {
+  $('menuList').innerHTML = ''; $('rail').innerHTML = '';
+  SCENES.forEach((s, i) => {
+    const label = L(s.label), li = document.createElement('li');
+    li.innerHTML = `<button style="--i:${i}" data-go="${i}" data-cursor="Fly"><small>0${i + 1}</small>${label}</button>`; $('menuList').append(li);
+    const b = document.createElement('button'); b.setAttribute('aria-label', label); b.dataset.go = i; b.dataset.cursor = label; b.innerHTML = `<span>${label}</span>`; b.classList.toggle('on', i === domActive); $('rail').append(b);
+  });
+}
+const drawer = $('drawer'), scrim = $('scrim');
+const openDrawer = () => { drawer.classList.add('open'); scrim.classList.add('on'); drawer.setAttribute('aria-hidden', 'false'); sfx.pop(520); };
+const closeDrawer = () => { drawer.classList.remove('open'); scrim.classList.remove('on'); drawer.setAttribute('aria-hidden', 'true'); };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeMenu();
+  if (e.key === 'Escape') { closeMenu(); closeDrawer(); }
+  if (drawer.classList.contains('open') || menu.classList.contains('open')) return;
   if (['ArrowRight', 'PageDown'].includes(e.key)) jumpTo(Math.min(SCENES.length - 1, themeIdx + 1));
   if (['ArrowLeft', 'PageUp'].includes(e.key)) jumpTo(Math.max(0, themeIdx - 1));
 });
-$('mute').onclick = () => { toggleMute(); $('mute').textContent = isMuted() ? '♪ off' : '♪ on'; };
+const setMuteLabel = () => { $('mute').textContent = isMuted() ? tr('nav.soundoff') : tr('nav.sound'); };
+$('mute').onclick = () => { toggleMute(); setMuteLabel(); };
+
+/* ------------------------------------------------------------------ *
+ *  Order cart + WhatsApp checkout
+ * ------------------------------------------------------------------ */
+const cart = [];
+const money = n => ORDER.currency + n.toFixed(2).replace('.', lang === 'fr' ? ',' : '.');
+const itemLabel = it => it.kind === 'cup' ? `${tr('cart.cup')} : ${it.names.join(' · ')}` : (f => `${f.name} — ${L(f.sub)}`)(FORMATS.find(x => x.id === it.id));
+const itemPrice = it => (ORDER.pricePerScoop != null && it.kind === 'cup' ? it.names.length * ORDER.pricePerScoop : null);
+function renderCart() {
+  $('orderCount').textContent = cart.length;
+  $('drawerList').innerHTML = cart.length ? cart.map((it, i) => `<li><div><b>${it.kind === 'cup' ? tr('cart.cup') : 'Format'}</b>${itemLabel(it).replace(/^[^:]+ : /, it.kind === 'cup' ? '' : '')}${itemPrice(it) != null ? ' · ' + money(itemPrice(it)) : ''}</div><button data-rm="${i}" data-cursor="Remove">${tr('drawer.remove')}</button></li>`).join('') : `<li class="dr-empty">${tr('drawer.empty')}</li>`;
+  const priced = cart.map(itemPrice); $('drawerTotal').textContent = ORDER.pricePerScoop != null && cart.length ? `${tr('drawer.total')} : ${money(priced.reduce((a, b) => a + (b || 0), 0))}` : '';
+}
+function addToCart(item) {
+  cart.push(item); renderCart(); const b = $('orderBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); sfx.chime(3);
+}
+$('orderBtn').onclick = openDrawer; $('drawerClose').onclick = closeDrawer; scrim.onclick = closeDrawer;
+$('drawerList').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { cart.splice(+b.dataset.rm, 1); renderCart(); sfx.plop(); } });
+$('drawerSend').onclick = () => {
+  if (!cart.length) return toast(tr('drawer.empty'));
+  const total = ORDER.pricePerScoop != null ? '\n' + $('drawerTotal').textContent : '';
+  const text = tr('wa.hello') + '\n' + cart.map(it => '• ' + itemLabel(it) + (itemPrice(it) != null ? ' (' + money(itemPrice(it)) + ')' : '')).join('\n') + total;
+  window.open(`https://wa.me/${ORDER.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+};
+$('igLink').href = BRAND.instagram;
 
 /* ------------------------------------------------------------------ *
  *  Scene UIs
  * ------------------------------------------------------------------ */
-let orders = 0;
-const bumpOrder = () => { $('orderCount').textContent = orders; const b = $('orderBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); };
-$('orderBtn').onclick = () => toast(orders ? `${orders} item${orders > 1 ? 's' : ''} in your order (demo)` : 'Your order is empty. Visit the vetrina and scoop something!');
-$('igLink').href = BRAND.instagram;
-
 const vet = stations[1];
 vet.onChange = () => {
   const names = vet.cup.map(s => s.flavor.name); $('cupCount').textContent = names.length;
-  $('cupList').textContent = names.length ? names.join(' · ') : 'Nothing yet. Click a flavor.';
+  $('cupList').textContent = names.length ? names.join(' · ') : tr('cup.empty');
 };
 $('cupClear').onclick = () => vet.clear();
 $('cupOrder').onclick = () => {
-  const names = vet.order(); if (!names) return toast('Pick a scoop first');
-  orders++; bumpOrder(); sfx.chime(3); toast(`Cup ordered: ${names.join(' · ')} (demo)`);
+  const names = vet.order(); if (!names) return toast(tr('cup.pick'));
+  addToCart({ kind: 'cup', names }); toast(tr('cup.added'));
   ctx.burst(camera.localToWorld(new THREE.Vector3(1.8, -0.6, -4)), 90);
 };
 
@@ -162,26 +198,37 @@ FLAVORS.slice(0, 7).forEach((f, i) => {
 });
 
 const fmts = stations[3];
-fmts.onSelect = i => {
+function renderFormat(i, anim) {
   const f = FORMATS[i], box = document.querySelector('.fm');
-  $('fmIdx').textContent = '0' + (i + 1); $('fmName').textContent = f.name; $('fmSub').textContent = f.sub; $('fmDesc').textContent = f.desc;
-  box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
-};
-fmts.onSelect(0);
-const goFormat = i => scrollTo({ top: dwellStart[3] + ((clamp(i, 0, FORMATS.length - 1) + 0.5) / FORMATS.length) * dwellLen[3], behavior: 'smooth' });
+  $('fmIdx').textContent = '0' + (i + 1); $('fmName').textContent = f.name; $('fmSub').textContent = L(f.sub); $('fmDesc').textContent = L(f.desc);
+  if (anim) { box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap'); }
+}
+fmts.onSelect = i => renderFormat(i, true);
+const goFormat = i => scrollTo({ top: dwellStart[3] + ((clamp(i, 0, FORMATS.length - 1) + 0.5) / FORMATS.length) * dwellLen[3], behavior: RM ? 'instant' : 'smooth' });
 $('fmPrev').onclick = () => goFormat(fmts.sel - 1); $('fmNext').onclick = () => goFormat(fmts.sel + 1);
+$('fmAdd').onclick = () => { addToCart({ kind: 'format', id: FORMATS[fmts.sel].id }); toast(`${tr('cart.added')} : ${FORMATS[fmts.sel].name}`); ctx.burst(camera.localToWorld(new THREE.Vector3(0, 0, -6)), 50); };
 
-const ing = stations[4], WCOL = ['#6f8f45', '#8a5a30', '#d9a800', '#d8153f', '#3b2314'];
-ing.onWord = i => {
-  $('ingWord').textContent = INGREDIENTS[i].word; $('ingWord').style.color = WCOL[i]; $('ingLine').textContent = INGREDIENTS[i].line;
-  const box = document.querySelector('.ing'); box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap'); sfx.tick();
-};
+const ing = stations[4], WCOL = ['#6f8f45', '#8a5a30', '#d9a800', '#d8153f', '#3b2314']; let ingIdx = 0;
+function renderIng(i, anim) {
+  $('ingWord').textContent = L(INGREDIENTS[i].word); $('ingWord').style.color = WCOL[i]; $('ingLine').textContent = L(INGREDIENTS[i].line);
+  if (anim) { const box = document.querySelector('.ing'); box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap'); sfx.tick(); }
+}
+ing.onWord = i => { ingIdx = i; renderIng(i, true); };
+
+/* language */
+function refreshAll() {
+  setMuteLabel(); $('langBtn').textContent = lang === 'fr' ? 'EN' : 'FR';
+  buildNav(); renderFormat(fmts.sel, false); renderIng(ingIdx, false); vet.onChange(); renderCart(); vet.refreshBadge?.(); ctx.setTip(null);
+}
+$('langBtn').onclick = () => { setLang(lang === 'fr' ? 'en' : 'fr'); sfx.pop(600); };
+onLang(refreshAll);
+applyStatic(); refreshAll();
 
 /* ------------------------------------------------------------------ *
  *  Cursor
  * ------------------------------------------------------------------ */
 const cursorEl = $('cursor'), cs = cursorEl.querySelector('span'); let cx = -100, cy = -100;
-document.addEventListener('pointerover', e => { const t = e.target.closest?.('[data-cursor]'); domCursor = t ? t.dataset.cursor : e.target.closest?.('button,a') ? '' : null; });
+document.addEventListener('pointerover', e => { domCursor = e.target.closest?.('button,a,[data-cursor]') ? '' : null; });
 const CUR = { scoop: 'Scoop', full: 'Full', stir: 'Stir' };
 
 /* ------------------------------------------------------------------ *
@@ -207,8 +254,8 @@ function frame() {
   }
   camera.position.copy(cam.pos); camera.position.x += input.sx * 0.45; camera.position.y += input.sy * 0.25;
   lookV.copy(cam.look); camera.lookAt(lookV);
-  if (loc.kind === 'move') camera.rotateZ(Math.sin(Math.PI * easeInOut(loc.f)) * (loc.a % 2 ? 0.1 : -0.1));
-  const fov = cam.fov + speedKick * 14; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  if (loc.kind === 'move' && !RM) camera.rotateZ(Math.sin(Math.PI * easeInOut(loc.f)) * (loc.a % 2 ? 0.1 : -0.1));
+  const fov = cam.fov + (RM ? 0 : speedKick * 14); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
   // background / fog blend
   const i0 = Math.floor(floatIdx), i1 = Math.min(stations.length - 1, i0 + 1), tf = floatIdx - i0;
@@ -233,7 +280,7 @@ function frame() {
 
   // cursor
   cx += (px - cx) * 0.22; cy += (py - cy) * 0.22; cursorEl.style.transform = `translate(${cx}px,${cy}px)`;
-  const label = stCursor ? CUR[stCursor] || stCursor : domCursor; cs.textContent = label || '';
+  const raw = stCursor ? CUR[stCursor] || stCursor : domCursor, label = raw === null ? null : curLabel(raw); cs.textContent = label || '';
   cursorEl.classList.toggle('label', !!label); cursorEl.classList.toggle('hover', label === '');
 
   input.vx *= 0.6; input.clicked = false;

@@ -20,6 +20,12 @@ npm run build    # static site in dist/ (deploy anywhere)
 | 4 | **Ingredienti** | The camera flies through a storm of pistachios, hazelnuts, lemons, strawberries and coffee beans. |
 | 5 | **Vieni a trovarci** | A gelato planet orbited by every format, with contact info. |
 
+**Languages:** French by default, English via the header button (remembered). All text lives in `src/i18n.js` (UI) and `src/config.js` (content, `{ fr, en }`).
+
+**Ordering:** cups and formats go into an order drawer and are sent as a ready-made WhatsApp message. Set `ORDER.whatsapp` (and optionally `pricePerScoop`) in `src/config.js`. **Parfum du jour:** set `FLAVOR_OF_DAY`.
+
+See **ENHANCEMENTS.md** for the roadmap / selling points.
+
 **Navigation:** scroll to fly · side dots · full-screen Menu · ←/→ keys. Jumping between scenes triggers a
 gelato-drip curtain transition. Custom morphing cursor, sound effects (mute button), mobile layout.
 

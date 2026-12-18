@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FLAVORS } from '../config.js';
+import { FLAVORS, FLAVOR_OF_DAY } from '../config.js';
+import { t as tr } from '../i18n.js';
 import { gelatoTexture, textTexture, glowTexture, createScoop, lerp, clamp } from '../materials.js';
 import { sfx } from '../audio.js';
 
@@ -89,10 +90,24 @@ export function createVetrina(ctx) {
   const cupScale = fit => (fit > 1.2 ? 0.42 : 0.62);
   function layoutCup(fit) { const mobile = fit > 1.2; cup.scale.setScalar(cupScale(fit)); cup.position.set(mobile ? 0.9 : 2.05, mobile ? -1.3 : -1.12, -4.4); }
 
+  // flavor-of-the-day badge
+  const todayIdx = FLAVORS.findIndex(f => f.id === FLAVOR_OF_DAY);
+  function badgeTex() {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(128, 110, 10, 128, 128, 124); gr.addColorStop(0, '#fff2a8'); gr.addColorStop(1, '#ffb400');
+    g.fillStyle = gr; g.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, r = i % 2 ? 108 : 124; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.closePath(); g.fill();
+    g.fillStyle = '#7a3a00'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 38px Georgia, serif'; g.fillText('★', 128, 70);
+    g.font = 'italic 700 40px Georgia, serif'; g.fillText(tr('badge.l1'), 128, 122); g.fillText(tr('badge.l2'), 128, 166);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  let badge = null;
+  if (todayIdx >= 0) { badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex(), transparent: true })); badge.scale.setScalar(1.15); badge.position.set(X0 + todayIdx * GAP + 0.55, 0.85, 0.7); group.add(badge); }
+
   const hover = { i: -1 };
   const api = {
     group, anchor: new THREE.Vector3(0, 0, -48), bg: new THREE.Color('#f6dfc0'),
     cup: inCup, onChange: null,
+    refreshBadge() { if (badge) { badge.material.map = badgeTex(); badge.material.needsUpdate = true; } },
     camAt(f, fit, out) { const x = lerp(-7.2, 7.2, f); out.pos.set(x, 1.9, 5.6 * fit); out.look.set(x * 0.97, -0.1, 0); out.fov = 44; },
     clear() { inCup.splice(0).forEach(s => { cup.remove(s.group); }); api.onChange?.(); sfx.plop(); },
     order() { const names = inCup.map(s => s.flavor.name); if (!names.length) return null; inCup.splice(0).forEach(s => cup.remove(s.group)); api.onChange?.(); return names; },
@@ -107,7 +122,7 @@ export function createVetrina(ctx) {
       if (h !== hover.i) { hover.i = h; if (h >= 0) sfx.tick(); ctx.setTip?.(h >= 0 ? FLAVORS[h] : null); }
       ctx.setCursor?.(h >= 0 ? (inCup.length < 3 ? 'scoop' : 'full') : null);
       if (active && ctx.input.clicked && h >= 0) {
-        if (inCup.length + flying.length >= 3) ctx.toast?.('Your cup is full — order it or clear it');
+        if (inCup.length + flying.length >= 3) ctx.toast?.(tr('cup.full'));
         else {
           const f = FLAVORS[h], sc = createScoop(f); sc.group.scale.setScalar(0.01);
           const start = new THREE.Vector3(); pans[h].g.localToWorld(start.set(0, -0.2, 0.1)); group.worldToLocal(start); group.add(sc.group); sc.group.position.copy(start);
@@ -131,6 +146,7 @@ export function createVetrina(ctx) {
           fl.sc.group.position.copy(slot); fl.sc.group.scale.setScalar(0.43); fl.sc.kick(8); inCup.push(fl.sc); sfx.plop(); api.onChange?.();
         }
       }
+      if (badge) { badge.position.y = 0.85 + Math.sin(t * 2) * 0.06; badge.material.rotation = Math.sin(t * 1.2) * 0.12; }
       inCup.forEach(s => s.update(dt));
       cup.rotation.y = Math.sin(t * 0.8) * 0.15; cup.position.y += Math.sin(t * 1.6) * 0.0008;
     },
