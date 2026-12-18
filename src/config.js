@@ -40,10 +40,29 @@ export const INGREDIENTS = [
 export const SCENES = [
   { id: 'hero',        label: { fr: 'Bienvenue', en: 'Welcome' },            bg: '#ffe6d6', theme: 'light', accent: '#ff5d8f', dwell: 1.0 },
   { id: 'vetrina',     label: { fr: 'La Vitrine', en: 'The Display' },       bg: '#f6dfc0', theme: 'light', accent: '#e8743b', dwell: 3.2 },
-  { id: 'lab',         label: { fr: 'Le Laboratoire', en: 'The Lab' },       bg: '#0d2a2f', theme: 'dark',  accent: '#7ee0c3', dwell: 2.2 },
+  { id: 'process',     label: { fr: 'Du verger à la coupe', en: 'Orchard to Cup' }, bg: '#d6ecc8', theme: 'light', accent: '#3f8f5a', dwell: 4.6 },
   { id: 'formats',     label: { fr: 'Les Formats', en: 'The Formats' },      bg: '#ffe29a', theme: 'light', accent: '#ff5d8f', dwell: 3.6 },
   { id: 'ingredients', label: { fr: 'Ingrédients', en: 'Ingredients' },      bg: '#d4eed6', theme: 'light', accent: '#3f8f5a', dwell: 2.6 },
   { id: 'finale',      label: { fr: 'Venez nous voir', en: 'Visit us' },     bg: '#ffc7d6', theme: 'light', accent: '#ff3d77', dwell: 1.3 },
 ];
 export const MOVE_LEN = 1.0;          // scroll length (in viewport heights) of each flight between scenes
 export const SPRINKLES = ['#ff5d8f', '#ffd23f', '#3ec5ff', '#7ee081', '#ffffff', '#b07cff'];
+
+/** The whole journey, orchard to cup. (Sourcing claims are generic placeholders until the shop confirms its real suppliers.) */
+export const PROCESS = [
+  { title: { fr: 'Le verger', en: 'The orchard' }, bg: '#d6ecc8',
+    line: { fr: 'Tout commence au verger : des fruits cultivés en bio, sans pesticides de synthèse, mûris au soleil et cueillis à maturité.', en: 'It all starts in the orchard: organically grown fruit, no synthetic pesticides, ripened in the sun and picked at peak maturity.' } },
+  { title: { fr: 'La récolte', en: 'The harvest' }, bg: '#f4e6b8',
+    line: { fr: 'Cueillette à la main, caisse après caisse. Seuls les meilleurs fruits, de saison, entrent à l’atelier.', en: 'Picked by hand, crate after crate. Only the best seasonal fruit makes it to the workshop.' } },
+  { title: { fr: 'Le mélange', en: 'The blend' }, bg: '#ffdce3',
+    line: { fr: 'Les fruits sont lavés puis mixés avec du lait frais et un peu de sucre. Rien d’artificiel : le goût vient du fruit.', en: 'The fruit is washed and blended with fresh milk and a little sugar. Nothing artificial: the flavor comes from the fruit.' } },
+  { title: { fr: 'Le turbinage', en: 'The churn' }, bg: '#d3ece6',
+    line: { fr: 'Le mélange est turbiné lentement, avec peu d’air, pour une texture dense, lisse et intense en goût.', en: 'The mix is churned slowly with little air, for a dense, smooth, intensely flavored texture.' } },
+  { title: { fr: 'La vitrine', en: 'The display' }, bg: '#f6dfc0',
+    line: { fr: 'Le gelato repose à la bonne température, puis rejoint la vitrine. Il ne reste plus qu’à choisir.', en: 'The gelato rests at the perfect temperature, then joins the display case. All that is left is to choose.' } },
+];
+export const FRUITS = {
+  lemon:      { name: { fr: 'Citron', en: 'Lemon' },           note: { fr: 'Bio · zeste non traité, acidité vive', en: 'Organic · untreated zest, bright acidity' }, color: '#ffd92e' },
+  strawberry: { name: { fr: 'Fraise', en: 'Strawberry' },      note: { fr: 'Bio · cultivée sans pesticides de synthèse', en: 'Organic · grown without synthetic pesticides' }, color: '#e0173e' },
+  pistachio:  { name: { fr: 'Pistache', en: 'Pistachio' },     note: { fr: 'Bio · sélectionnée à la main', en: 'Organic · hand selected' }, color: '#a8c96d' },
+};

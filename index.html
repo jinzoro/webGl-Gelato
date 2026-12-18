@@ -4,11 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Capriso — Passione di Gelato</title>
-<meta name="description" content="Capriso — Passione di Gelato. Entrez dans une gelateria 3D immersive : vitrine, laboratoire, formats et ingrédients." />
+<meta name="description" content="Capriso — Passione di Gelato. Entrez dans une gelateria 3D immersive : vitrine, du verger à la coupe, formats et ingrédients." />
 <meta name="theme-color" content="#ffe6d6" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Capriso — Passione di Gelato" />
-<meta property="og:description" content="Capriso — Passione di Gelato. Entrez dans une gelateria 3D immersive : vitrine, laboratoire, formats et ingrédients." />
+<meta property="og:description" content="Capriso — Passione di Gelato. Entrez dans une gelateria 3D immersive : vitrine, du verger à la coupe, formats et ingrédients." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍨%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -55,13 +55,14 @@
     </div>
   </section>
 
-  <!-- 2 · lab -->
-  <section class="scene" id="s-lab">
-    <div class="block left">
-      <p class="eyebrow r" style="--i:0" data-i18n="lab.eyebrow"></p>
-      <h2 class="r" style="--i:1" data-i18n="lab.title"></h2>
-      <p class="lead small r" style="--i:2" data-i18n="lab.lead"></p>
-      <div class="chips r" style="--i:3" id="labChips"></div>
+  <!-- 2 · orchard to cup -->
+  <section class="scene" id="s-process">
+    <div class="block left pr">
+      <p class="eyebrow r" style="--i:0"><span data-i18n="pr.eyebrow"></span> · <span id="prIdx">01</span> / 05</p>
+      <h2 class="r pr-title" style="--i:1" id="prTitle"></h2>
+      <p class="lead small r" style="--i:2" id="prLine"></p>
+      <div class="pr-dots r" style="--i:3" id="prDots"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="eyebrow sub r" style="--i:4" data-i18n="pr.hint"></p>
     </div>
   </section>
 
@@ -104,7 +105,6 @@
       </div>
       <div class="services r" style="--i:4">
         <button class="chip" data-modal="loyalty">★ <span data-i18n="svc.loyalty"></span></button>
-        <button class="chip" data-modal="gift">🎁 <span data-i18n="svc.gift"></span></button>
         <button class="chip" data-modal="events">🎉 <span data-i18n="svc.events"></span></button>
         <button class="chip" data-modal="news">✉ <span data-i18n="svc.news"></span></button>
       </div>

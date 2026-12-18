@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BRAND, FLAVORS, FORMATS, SCENES, MOVE_LEN, SPRINKLES, INGREDIENTS } from './config.js';
+import { BRAND, FLAVORS, FORMATS, SCENES, MOVE_LEN, SPRINKLES, INGREDIENTS, PROCESS } from './config.js';
 import { loadShop, openStatus, DAYS } from './shop.js';
 import { t as tr, L, cur as curLabel, lang, setLang, onLang, applyStatic, days, statusText } from './i18n.js';
 import { uTime, easeInOut, clamp } from './materials.js';
 import { sfx, toggleMute, isMuted } from './audio.js';
 import { createHero } from './stations/hero.js';
 import { createVetrina } from './stations/vetrina.js';
-import { createLab } from './stations/lab.js';
+import { createProcess } from './stations/process.js';
 import { createFormats } from './stations/formats.js';
 import { createIngredients } from './stations/ingredients.js';
 import { createFinale } from './stations/finale.js';
@@ -54,10 +54,10 @@ document.addEventListener('pointerleave', () => { input.over = false; });
 const SHOP = await loadShop();
 const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
 const ctx = {
-  camera, scene, input, shop: SHOP, scrollVel: 0,
+  camera, scene, input, shop: SHOP, sfx, scrollVel: 0,
   ray: (x, y) => { ray.setFromCamera(v2.set(x, y), camera); return ray; },
   setCursor: name => { if (name) stCursor = name; },
-  setTip: f => { const el = $('tip'); if (!f) el.classList.remove('show'); else { el.innerHTML = `<b>${f.name}</b><span>${L(f.note)}</span>${f.id === SHOP.flavorOfDay ? `<span style="display:block;margin-top:4px;color:#e8743b;font-weight:800">★ ${tr('tip.today')}</span>` : ''}${SHOP.soldOut.includes(f.id) ? `<span style="display:block;margin-top:4px;color:#b3002d;font-weight:800">${tr('tip.soldout')}</span>` : ''}`; el.classList.add('show'); } },
+  setTip: f => { const el = $('tip'); if (!f) el.classList.remove('show'); else if (f.fruit) { el.innerHTML = `<b>${L(f.fruit.name)}</b><span>${L(f.fruit.note)}</span><span style="display:block;margin-top:4px;color:#3f8f5a;font-weight:800">🌿 ${tr('pr.bio')}</span>`; el.classList.add('show'); } else { el.innerHTML = `<b>${f.name}</b><span>${L(f.note)}</span>${f.id === SHOP.flavorOfDay ? `<span style="display:block;margin-top:4px;color:#e8743b;font-weight:800">★ ${tr('tip.today')}</span>` : ''}${SHOP.soldOut.includes(f.id) ? `<span style="display:block;margin-top:4px;color:#b3002d;font-weight:800">${tr('tip.soldout')}</span>` : ''}`; el.classList.add('show'); } },
   toast: msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); },
 };
 const toast = ctx.toast;
@@ -72,7 +72,7 @@ ctx.burst = (pt, n = 40) => { for (let k = 0; k < n; k++) { const b = bp[bc++ % 
 /* ------------------------------------------------------------------ *
  *  Stations (one per scene)
  * ------------------------------------------------------------------ */
-const stations = [createHero(ctx), createVetrina(ctx), createLab(ctx), createFormats(ctx), createIngredients(ctx), createFinale(ctx)];
+const stations = [createHero(ctx), createVetrina(ctx), createProcess(ctx), createFormats(ctx), createIngredients(ctx), createFinale(ctx)];
 stations.forEach((s, i) => { s.group.position.copy(s.anchor); scene.add(s.group); s.cfg = SCENES[i]; s.color = new THREE.Color(SCENES[i].bg); if (!s.bg) s.bg = s.color; });
 
 /* ------------------------------------------------------------------ *
@@ -176,7 +176,7 @@ setInterval(renderStatus, 60000);
 })();
 
 /* ------------------------------------------------------------------ *
- *  Requests (gift cards, events, newsletter): endpoint → WhatsApp → email → demo
+ *  Requests (events, newsletter): endpoint → WhatsApp → email → demo
  * ------------------------------------------------------------------ */
 async function sendRequest(kind, fields) {
   const R = SHOP.requests, payload = { kind, lang, page: location.href, ...fields };
@@ -191,16 +191,13 @@ async function sendRequest(kind, fields) {
 }
 
 /* ------------------------------------------------------------------ *
- *  Modals: loyalty card, gift cards, events, newsletter
+ *  Modals: loyalty card, events, newsletter
  * ------------------------------------------------------------------ */
 const modalEl = $('modal'), mBody = $('mBody');
 const closeModal = () => { modalEl.classList.remove('open'); modalEl.setAttribute('aria-hidden', 'true'); };
 const field = (name, label, type = 'text', extra = '') => `<label>${label}<input name="${name}" type="${type}" ${extra}></label>`;
 async function openModal(kind) {
   let html = '';
-  if (kind === 'gift') html = `<h3>${tr('g.title')}</h3><p>${tr('g.lead')}</p><form data-kind="gift">
-    <label>${tr('g.amount')}<span class="amounts">${[10, 20, 30, 50].map((v, i) => `<label class="amt"><input type="radio" name="amount" value="${v}€" ${i === 1 ? 'checked' : ''}><span>${v} €</span></label>`).join('')}</span></label>
-    ${field('to', tr('g.to'))}${field('from', tr('g.from'))}<label>${tr('g.msg')}<textarea name="message" rows="2"></textarea></label>${field('contact', tr('g.email'), 'text', 'required')}<button class="btn big" type="submit">${tr('m.send')}</button></form>`;
   if (kind === 'events') html = `<h3>${tr('e.title')}</h3><p>${tr('e.lead')}</p><form data-kind="events">
     <label>${tr('e.type')}<select name="type">${[1, 2, 3, 4].map(i => `<option>${tr('e.t' + i)}</option>`).join('')}</select></label>
     <div class="two">${field('date', tr('e.date'), 'date')}${field('guests', tr('e.guests'), 'number', 'min="1"')}</div>
@@ -254,13 +251,14 @@ $('cupShare').onclick = async () => {
   ctx.burst(camera.localToWorld(new THREE.Vector3(1.8, -0.6, -4)), 70); sfx.chime(3);
 };
 
-const lab = stations[2];
-FLAVORS.slice(0, 7).forEach((f, i) => {
-  const b = document.createElement('button'); b.className = 'chip' + (i === 0 ? ' on' : ''); b.dataset.cursor = 'Pour';
-  b.innerHTML = `<i style="background:${f.color}"></i>${f.name}`;
-  b.onclick = () => { lab.setFlavor(i); document.querySelectorAll('#labChips .chip').forEach((c, k) => c.classList.toggle('on', k === i)); sfx.pop(350 + i * 50); };
-  $('labChips').append(b);
-});
+const proc = stations[2];
+function renderProc(i, anim) {
+  const P = PROCESS[i], box = document.querySelector('.pr');
+  $('prIdx').textContent = '0' + (i + 1); $('prTitle').textContent = L(P.title); $('prLine').textContent = L(P.line);
+  document.querySelectorAll('#prDots i').forEach((d, k) => d.classList.toggle('on', k <= i));
+  if (anim) { box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap'); sfx.tick(); }
+}
+let procIdx = 0; proc.onStep = i => { procIdx = i; renderProc(i, true); };
 
 const fmts = stations[3];
 function renderFormat(i, anim) {
@@ -282,7 +280,7 @@ ing.onWord = i => { ingIdx = i; renderIng(i, true); };
 /* language */
 function refreshAll() {
   setMuteLabel(); $('langBtn').textContent = lang === 'fr' ? 'EN' : 'FR';
-  buildNav(); renderFormat(fmts.sel, false); renderIng(ingIdx, false); vet.onChange(); renderStatus(); renderShopInfo(); vet.refreshBadge?.(); ctx.setTip(null);
+  buildNav(); renderFormat(fmts.sel, false); renderProc(procIdx, false); renderIng(ingIdx, false); vet.onChange(); renderStatus(); renderShopInfo(); vet.refreshBadge?.(); ctx.setTip(null);
 }
 $('langBtn').onclick = () => { setLang(lang === 'fr' ? 'en' : 'fr'); sfx.pop(600); };
 onLang(refreshAll);

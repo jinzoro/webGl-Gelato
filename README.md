@@ -42,7 +42,7 @@ src/main.js            engine: renderer, scroll timeline, camera rig, navigation
 src/config.js          brand + content
 src/materials.js       procedural textures, jelly scoop, helpers
 src/audio.js           WebAudio sound effects
-src/stations/*.js      one file per 3D scene (hero, vetrina, lab, formats, ingredients, finale)
+src/stations/*.js      one file per 3D scene (hero, vetrina, process (orchard to cup), formats, ingredients, finale)
 ```
 
 
@@ -50,7 +50,7 @@ src/stations/*.js      one file per 3D scene (hero, vetrina, lab, formats, ingre
 
 - `public/shop.json` pilote : parfum du jour, parfums épuisés, annonce, horaires (badge Ouvert/Fermé en temps réel), adresse, lien Maps, Instagram, mur photos, carte de fidélité et réception des demandes.
 - `/admin.html` : formulaire en français pour modifier ces infos et télécharger le `shop.json` à remplacer (pas de backend pour l'instant).
-- Formulaires (cartes cadeaux, événements, newsletter) : envoyés à `requests.endpoint` (POST JSON), sinon WhatsApp, sinon e-mail, sinon mode démo.
+- Formulaires (événements, newsletter) : envoyés à `requests.endpoint` (POST JSON), sinon WhatsApp, sinon e-mail, sinon mode démo.
 - Carte de fidélité : QR code + tampons stockés sur l'appareil ; PIN équipe par défaut `1234` (à changer dans `shop.json`).
 - **Commande / paiement en ligne : retirés pour le moment**, à ajouter plus tard si le client le souhaite.
 - Horaires, adresse et photos actuels sont des **exemples** à remplacer par les vraies infos.

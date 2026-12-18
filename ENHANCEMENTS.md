@@ -19,7 +19,7 @@
 | **Instagram feed wall** inside the 3D world | Reuses content they already make |
 | **Newsletter / loyalty ("10th scoop free") QR card** | Repeat customers |
 | **Analytics + heatmap of favorite flavors** (privacy-friendly) | Data on what people actually scoop |
-| **Gift cards & event/catering requests** (weddings, birthdays, companies) | High-margin B2B revenue |
+| **Event/catering requests** (weddings, birthdays, companies) | High-margin B2B revenue |
 | **Allergen & dietary filters** (vegan, lactose-free, nut-free) | Trust + accessibility |
 | **Seasonal themes** (summer sun, Christmas "panettone gelato", Halloween) | The site stays fresh all year |
 | **AR "see it on your table"** (WebXR/Quick Look) for tubs and cakes | Social-media-worthy, shareable |
@@ -33,6 +33,8 @@ before they even reach the counter — and every visit is something they'll shar
 
 
 ## Statut
-- Fait : espace gérant (`/admin.html`), horaires + badge ouvert/fermé + itinéraire, mur photos Instagram (placeholders), carte de fidélité QR, cartes cadeaux, événements/traiteur, newsletter, parfums épuisés, SEO JSON-LD.
+- Fait : espace gérant (`/admin.html`), horaires + badge ouvert/fermé + itinéraire, mur photos Instagram (placeholders), carte de fidélité QR, événements/traiteur, newsletter, parfums épuisés, SEO JSON-LD.
 - Reporté : commande & paiement en ligne (si le client le veut).
 - Non fait : vrais éléments de marque (logo, couleurs, photos : à fournir par le client), filtres allergènes/italien (non demandé), réalité augmentée (nécessite export GLB/USDZ).
+
+- Scène « Du verger à la coupe » remplace le laboratoire (5 étapes : verger bio, récolte, mélange, turbinage, vitrine). Les mentions « bio » sont génériques : à confirmer avec les vrais fournisseurs. Cartes cadeaux retirées.
