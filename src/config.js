@@ -40,7 +40,7 @@ export const INGREDIENTS = [
 export const SCENES = [
   { id: 'hero',        label: { fr: 'Bienvenue', en: 'Welcome' },            bg: '#ffe6d6', theme: 'light', accent: '#ff5d8f', dwell: 1.0 },
   { id: 'vetrina',     label: { fr: 'La Vitrine', en: 'The Display' },       bg: '#f6dfc0', theme: 'light', accent: '#e8743b', dwell: 3.2 },
-  { id: 'process',     label: { fr: 'Du verger à la coupe', en: 'Orchard to Cup' }, bg: '#d6ecc8', theme: 'light', accent: '#3f8f5a', dwell: 4.6 },
+  { id: 'process',     label: { fr: 'Du verger à la coupe', en: 'Orchard to Cup' }, bg: '#d6ecc8', theme: 'light', accent: '#3f8f5a', dwell: 7.5 },
   { id: 'formats',     label: { fr: 'Les Formats', en: 'The Formats' },      bg: '#ffe29a', theme: 'light', accent: '#ff5d8f', dwell: 3.6 },
   { id: 'ingredients', label: { fr: 'Ingrédients', en: 'Ingredients' },      bg: '#d4eed6', theme: 'light', accent: '#3f8f5a', dwell: 2.6 },
   { id: 'finale',      label: { fr: 'Venez nous voir', en: 'Visit us' },     bg: '#ffc7d6', theme: 'light', accent: '#ff3d77', dwell: 1.3 },
