@@ -74,3 +74,17 @@ footer{padding:60px 0 30px;text-align:center;color:var(--muted);font-size:.85rem
   .panel{padding:22px;background:#ffffffe6}
   .hint{display:none}
 }
+
+.navr{display:flex;gap:10px;align-items:center}
+.mute{border:2px solid var(--ink);background:transparent;border-radius:99px;width:40px;height:38px;cursor:pointer;font-size:1rem}
+#play{justify-content:flex-start}
+.gstats{display:flex;gap:26px;margin-top:6px}
+.gstats b{display:block;font-family:ui-serif,Georgia,serif;font-size:2.6rem;line-height:1}
+.gstats span{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.game .lead{font-size:1rem;margin:10px 0 18px}
+.heat{position:fixed;right:5vw;bottom:26px;z-index:9;display:flex;align-items:center;gap:10px;background:#ffffffcc;backdrop-filter:blur(10px);padding:10px 16px;border-radius:99px;font-size:.8rem;font-weight:700;transition:opacity .4s,transform .4s;pointer-events:none}
+.heat div{width:110px;height:8px;border-radius:9px;background:#0002;overflow:hidden}
+.heat i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff5d3a);border-radius:9px}
+.heat small{font-weight:500;color:var(--muted);max-width:170px;line-height:1.2}
+.heat.hide{opacity:0;transform:translateY(20px)}
+@media(max-width:800px){.heat small{display:none}.heat{right:50%;transform:translateX(50%)}.heat.hide{transform:translate(50%,20px)}#play{justify-content:center}}

@@ -82,6 +82,27 @@ function gelatoTexture(f) {
   return (texCache[f.name] = t);
 }
 
+
+/* ------------------------------------------------------------------ *
+ *  Tiny WebAudio sound design (no files)
+ * ------------------------------------------------------------------ */
+let AC = null, muted = false;
+function tone(f0, f1, dur, type = 'sine', vol = 0.12, delay = 0) {
+  if (muted) return; AC ||= new (window.AudioContext || window.webkitAudioContext)();
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  pop:   f => { tone(f, f * 0.4, 0.14, 'sine', 0.14); },
+  squish: () => tone(160, 70, 0.18, 'triangle', 0.1),
+  drip:  () => tone(1100, 500, 0.07, 'sine', 0.05),
+  land:  () => { tone(140, 50, 0.16, 'triangle', 0.18); },
+  perfect: c => { [0, 4, 7, 12].slice(0, Math.min(4, 2 + c)).forEach((n, i) => tone(520 * 2 ** (n / 12), 520 * 2 ** (n / 12), 0.18, 'triangle', 0.1, i * 0.06)); },
+  over:  () => { tone(330, 90, 0.5, 'sawtooth', 0.1); },
+};
+
 /* ------------------------------------------------------------------ *
  *  Geometry
  * ------------------------------------------------------------------ */
@@ -155,39 +176,64 @@ const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4),
 shadow.rotation.x = -Math.PI / 2; shadow.position.y = -3.2;
 model.add(shadow);
 
-const scoops = [];   // { group, mesh, flavor, pop, vel }
+const scoops = [];   // main-model scoops
 const toppingsGroup = new THREE.Group();
 const toppings = { sprinkles: true, cherry: false, drizzle: false };
+const uTime = { value: 0 };
 
 function scoopY(i) { return 0.42 + i * 0.84; }
 
-function addScoop(flavorIdx) {
+/** Scoop with GPU jelly deformation (poke dent, wobble) + melting (sag, spread, drip tongues). */
+function makeScoop(flavorIdx) {
   const f = FLAVORS[flavorIdx];
+  const u = { uPoke: { value: new THREE.Vector3(0, 9, 0) }, uPokeAmt: { value: 0 }, uWob: { value: 0 }, uHeat: { value: 0 } };
   const mat = new THREE.MeshPhysicalMaterial({
     map: gelatoTexture(f), roughness: 0.62, clearcoat: 0.12, clearcoatRoughness: 0.6,
   });
-  const mesh = new THREE.Mesh(scoopGeo, mat);
-  const skirt = new THREE.Mesh(skirtGeo, mat);
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u, { uTime });
+    sh.vertexShader = 'uniform vec3 uPoke;uniform float uPokeAmt,uWob,uHeat,uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+      vec3 transformed = vec3(position);
+      float dd = distance(position, uPoke);
+      transformed += normal * (-uPokeAmt * 0.24 * exp(-dd*dd*6.0));
+      transformed += normal * sin(position.y*11.0 + uTime*17.0) * uWob * 0.022;
+      float ang = atan(position.z, position.x);
+      float low = smoothstep(0.25, -0.55, position.y);
+      float tongue = max(0.0, sin(ang*4.0 + position.y*3.0 + uTime*0.6));
+      transformed.xz *= 1.0 + uHeat*(0.10 + 0.38*low);
+      transformed.y  *= 1.0 - uHeat*0.2;
+      transformed.y  -= uHeat*low*tongue*0.32;
+    `);
+  };
+  const mesh = new THREE.Mesh(scoopGeo, mat), skirt = new THREE.Mesh(skirtGeo, mat);
   skirt.position.y = -0.22;
-  const group = new THREE.Group();
-  group.add(mesh, skirt);
-  group.position.y = scoopY(scoops.length) + 1.5; // drops in
-  group.scale.setScalar(0.01);
-  group.rotation.y = Math.random() * 6;
-  mesh.userData.scoop = group;
-  const s = { group, mesh, skirt, mat, flavor: flavorIdx, pop: 0, popV: 6, targetY: scoopY(scoops.length), vy: 0 };
-  group.userData.s = s;
-  scoops.push(s); inner.add(group);
+  const group = new THREE.Group(); group.add(mesh, skirt);
+  group.rotation.y = Math.random() * 6; group.scale.setScalar(0.01);
+  const s = { group, mesh, skirt, mat, u, flavor: flavorIdx, pop: 0, popV: 6, pk: 0, pkV: 0, pkT: 0, wob: 0, targetY: 0, vy: 0 };
+  group.userData.s = s; mesh.userData.s = s;
+  return s;
+}
+function updateJelly(s, dt) {
+  s.pkV += (s.pkT - s.pk) * 220 * dt; s.pkV *= 0.9; s.pk += s.pkV * dt;
+  s.wob *= Math.pow(0.15, dt);
+  s.u.uPokeAmt.value = s.pk; s.u.uWob.value = s.wob;
+}
+
+function addScoop(flavorIdx) {
+  const s = makeScoop(flavorIdx);
+  s.targetY = scoopY(scoops.length);
+  s.group.position.y = s.targetY + 1.5;
+  scoops.push(s); inner.add(s.group);
   rebuildToppings(); refreshUI();
 }
 function removeScoop() {
   if (scoops.length <= 1) return;
   const s = scoops.pop(); inner.remove(s.group);
-  rebuildToppings(); refreshUI();
+  rebuildToppings(); refreshUI(); sfx.pop(300);
 }
 function setFlavor(s, idx) {
   s.flavor = idx; s.mat.map = gelatoTexture(FLAVORS[idx]); s.mat.needsUpdate = true;
-  s.popV = 7; // squash & stretch kick
+  s.popV = 7; s.wob = 1; sfx.pop(380 + idx * 40);
 }
 
 function rebuildToppings() {
@@ -246,14 +292,14 @@ for (let i = 0; i < BURST; i++) {
 }
 scene.add(burst);
 let burstCursor = 0;
-function doBurst(point, n = 40, colors) {
+function doBurst(point, n = 40, colors, spd = 1) {
   for (let k = 0; k < n; k++) {
-    const b = bp[burstCursor++ % BURST];
-    b.p.copy(point); b.v.randomDirection().multiplyScalar(1.2 + Math.random() * 2.4); b.v.y = Math.abs(b.v.y) * 1.2 + 1;
-    b.r.set(Math.random() * 8, Math.random() * 8, Math.random() * 8); b.life = 1.6 + Math.random();
-    if (colors) burst.setColorAt(burstCursor % BURST, new THREE.Color(colors[k % colors.length]));
+    const idx = burstCursor++ % BURST, b = bp[idx];
+    b.p.copy(point); b.v.randomDirection().multiplyScalar((1.2 + Math.random() * 2.4) * spd); b.v.y = Math.abs(b.v.y) * 1.2 + 1 * spd;
+    b.r.set(Math.random() * 8, Math.random() * 8, Math.random() * 8); b.life = (1.6 + Math.random()) * (spd < 1 ? 0.6 : 1);
+    if (colors) burst.setColorAt(idx, new THREE.Color(colors[k % colors.length]));
   }
-  burst.instanceColor.needsUpdate = true;
+  if (colors) burst.instanceColor.needsUpdate = true;
 }
 
 const FLOAT = 90;
@@ -268,42 +314,139 @@ for (let i = 0; i < FLOAT; i++) {
 scene.add(floaters);
 
 /* ------------------------------------------------------------------ *
- *  Interaction: drag-rotate, click scoops, parallax
+ *  Sun (cursor) + melt system: drips + puddle
+ * ------------------------------------------------------------------ */
+const glow = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,250,210,1)'); r.addColorStop(0.25, 'rgba(255,200,80,.7)'); r.addColorStop(1, 'rgba(255,140,40,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+})();
+const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthTest: false, transparent: true }));
+sun.scale.setScalar(1.6); sun.renderOrder = 10;
+const sunLight = new THREE.PointLight('#ffb35c', 0, 0, 1);
+scene.add(sun, sunLight);
+const sunPos = new THREE.Vector3(0, 0, 2), sunTarget = new THREE.Vector3();
+
+const DRIPS = 48;
+const drips = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.6 }), DRIPS);
+drips.frustumCulled = false;
+const dd = [];
+for (let i = 0; i < DRIPS; i++) { dd.push({ p: new THREE.Vector3(0, -99, 0), vy: 0, on: false }); drips.setColorAt(i, new THREE.Color('#fff')); }
+scene.add(drips);
+let dripCursor = 0, puddle = 0;
+const puddleMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 48),
+  new THREE.MeshPhysicalMaterial({ color: '#ff7a9a', roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.92 }));
+puddleMesh.rotation.x = -Math.PI / 2; puddleMesh.scale.setScalar(0.001);
+model.add(puddleMesh);
+let heat = 0, mouseActive = false, lastDripSfx = 0;
+
+/* ------------------------------------------------------------------ *
+ *  Stack Attack mini-game (own group, shares geometry)
+ * ------------------------------------------------------------------ */
+const gameG = new THREE.Group(); scene.add(gameG);
+const gCone = cone.clone(), gRim = rim.clone(); gameG.add(gCone, gRim);
+const GY = i => 0.42 + i * 0.74;
+const game = { state: 'idle', score: 0, combo: 0, best: +(localStorage.getItem('gelatoBest') || 0), tower: [], swing: null, drop: null, falling: [], t: 0, showY: -9, base: { x: 0, y: -0.8, s: 0.7 } };
+$('gBest').textContent = game.best;
+function gameReset() {
+  [...game.tower, ...game.falling.map(f => f.s), game.swing?.s, game.drop?.s].forEach(s => s && gameG.remove(s.group));
+  Object.assign(game, { tower: [], swing: null, drop: null, falling: [], score: 0, combo: 0, t: 0 });
+}
+function spawnSwing() {
+  const s = makeScoop(Math.floor(Math.random() * FLAVORS.length));
+  s.group.scale.setScalar(1); s.group.position.set(0, GY(game.tower.length) + 2.1, 0);
+  gameG.add(s.group); game.swing = { s }; game.t = 0;
+}
+function gameStart() {
+  gameReset(); game.state = 'play'; spawnSwing(); updateGameUI();
+  $('gameMsg').textContent = 'Click, tap or press Space to drop the scoop.'; $('gameBtn').style.display = 'none';
+}
+function gameDrop() {
+  if (game.state !== 'play' || !game.swing) return;
+  game.drop = { s: game.swing.s, vy: 0 }; game.swing = null;
+}
+function gameLand(d) {
+  const s = d.s, top = game.tower[game.tower.length - 1], tx = top ? top.baseX : 0, dx = s.group.position.x - tx;
+  const wp = new THREE.Vector3(); s.group.getWorldPosition(wp);
+  if (Math.abs(dx) < 0.62) {
+    const perfect = Math.abs(dx) < 0.12;
+    if (perfect) { s.group.position.x = tx; game.combo++; game.score += 1 + Math.min(game.combo - 1, 4); sfx.perfect(game.combo); doBurst(wp, 30, SPRINKLE_COLORS); }
+    else { game.combo = 0; game.score += 1; sfx.land(); doBurst(wp, 8, SPRINKLE_COLORS, 0.5); }
+    s.baseX = s.group.position.x; s.group.position.y = GY(game.tower.length); s.wob = 1; s.pkV = -7;
+    game.tower.push(s); spawnSwing(); updateGameUI();
+    if (perfect && game.combo > 1) toast(`Perfect ×${game.combo}!`);
+  } else {
+    sfx.over(); game.falling.push({ s, vx: Math.sign(dx || 1) * 2.4, vy: 1, rot: Math.sign(dx || 1) * -3 });
+    game.state = 'over';
+    if (game.score > game.best) { game.best = game.score; localStorage.setItem('gelatoBest', game.best); }
+    $('gameMsg').textContent = `Splat! You stacked ${game.tower.length} scoop${game.tower.length === 1 ? '' : 's'} — ${game.score} points.`;
+    $('gameBtn').textContent = 'Play again'; $('gameBtn').style.display = ''; updateGameUI();
+  }
+}
+function updateGameUI() { $('gScore').textContent = game.score; $('gCombo').textContent = game.combo; $('gBest').textContent = game.best; }
+$('gameBtn').onclick = gameStart;
+addEventListener('keydown', e => { if (e.code === 'Space' && activeId === 'play' && game.state === 'play') { e.preventDefault(); gameDrop(); } });
+
+/* ------------------------------------------------------------------ *
+ *  Interaction: drag-rotate, squish/click scoops, sun
  * ------------------------------------------------------------------ */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let spin = 0.3, spinV = 0, dragging = false, lastX = 0, downX = 0, downY = 0, userTouched = false;
+let spin = 0.3, spinV = 0, dragging = false, lastX = 0, downX = 0, downY = 0, userTouched = false, held = null, activeId = 'hero';
 const mouse = { x: 0, y: 0 };
 
+function pickScoop(x, y) {
+  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  return ray.intersectObjects(scoops.map(s => s.mesh))[0];
+}
+function pokeAt(hit) {
+  const s = hit.object.userData.s; s.u.uPoke.value.copy(s.mesh.worldToLocal(hit.point.clone())); return s;
+}
 canvas.addEventListener('pointerdown', e => {
   dragging = true; lastX = downX = e.clientX; downY = e.clientY; canvas.classList.add('drag');
   canvas.setPointerCapture(e.pointerId);
+  if (activeId === 'play') { gameDrop(); return; }
+  const hit = pickScoop(e.clientX, e.clientY);
+  if (hit) { held = pokeAt(hit); held.pkT = 1.1; sfx.squish(); userTouched = true; }
 });
 canvas.addEventListener('pointermove', e => {
-  mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+  if (activeId !== 'play') {
+    const hit = pickScoop(e.clientX, e.clientY);
+    scoops.forEach(s => { if (s !== held) s.pkT = 0; });
+    if (hit) { const s = pokeAt(hit); if (s !== held) s.pkT = 0.28; }
+    canvas.style.cursor = hit ? 'pointer' : '';
+    if (held && hit && hit.object.userData.s === held) pokeAt(hit);
+  }
   if (!dragging) return;
   spinV = (e.clientX - lastX) * 0.012; spin += spinV; lastX = e.clientX;
 });
 canvas.addEventListener('pointerup', e => {
   dragging = false; canvas.classList.remove('drag');
+  if (held) { held.pkT = 0; held.pkV -= 9; held.wob = 1; held = null; }
+  if (activeId === 'play') return;
   if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) clickAt(e.clientX, e.clientY);
 });
 function clickAt(x, y) {
-  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(scoops.map(s => s.mesh))[0];
+  const hit = pickScoop(x, y);
   if (hit) {
     userTouched = true;
-    const s = hit.object.userData.scoop.userData.s;
-    const next = (s.flavor + 1) % FLAVORS.length;
+    const s = hit.object.userData.s, next = (s.flavor + 1) % FLAVORS.length;
     setFlavor(s, next);
     doBurst(hit.point, 45, [FLAVORS[next].color, ...SPRINKLE_COLORS]);
-    tint(FLAVORS[scoops[scoops.length - 1].flavor].color);
     refreshUI();
   } else {
     doBurst(ray.ray.at(8, new THREE.Vector3()), 14);
   }
 }
-addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1; });
+addEventListener('pointermove', e => {
+  mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1; mouseActive = true;
+  if (activeId !== 'play' && !dragging && Math.random() < 0.5) {            // confetti trail
+    const p = new THREE.Vector3(mouse.x, mouse.y, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(6).add(camera.position);
+    doBurst(p, 1, [FLAVORS[scoops[scoops.length - 1].flavor].color, ...SPRINKLE_COLORS], 0.18);
+  }
+});
+addEventListener('pointerup', e => { if (e.pointerType === 'touch') mouseActive = false; });
+document.addEventListener('mouseleave', () => { mouseActive = false; });
 
 /* ------------------------------------------------------------------ *
  *  Scroll-driven poses
@@ -314,9 +457,10 @@ const POSES = {
   flavors: () => mobile() ? { x: 0, y: 2.3,  s: 0.5, tilt: 0.0 } : { x: -2.3, y: 0, s: 0.95, tilt: -0.15 },
   story:   () => mobile() ? { x: 0, y: 2.3,  s: 0.55, tilt: 0.3 } : { x: 2.2, y: 0.1, s: 1.15, tilt: 0.35 },
   build:   () => mobile() ? { x: 0, y: 2.3,  s: 0.5,  tilt: 0.0 } : { x: 2.4, y: 0, s: 1.05, tilt: 0.0 },
+  play:    () => ({ x: 0, y: -9, s: 0.6, tilt: 0 }),
 };
 const sections = [...document.querySelectorAll('section[data-pose]')];
-let current = POSES.hero(), pose = { ...current };
+let pose = { ...POSES.hero() };
 function activePose() {
   const mid = innerHeight * 0.5;
   for (const s of sections) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) return { id: s.id, p: POSES[s.dataset.pose]() }; }
@@ -327,7 +471,7 @@ let lastScroll = scrollY, scrollVel = 0;
 /* ------------------------------------------------------------------ *
  *  UI
  * ------------------------------------------------------------------ */
-const $ = id => document.getElementById(id);
+function $(id) { return document.getElementById(id); }
 function tint(c) { $('bg').style.setProperty('--tint', c + 'aa'); }
 function price() {
   return PRICE.first + PRICE.extra * (scoops.length - 1) + PRICE.topping * Object.values(toppings).filter(Boolean).length;
@@ -340,15 +484,13 @@ function refreshUI() {
   $('price').textContent = '€' + price().toFixed(2);
   $('addScoop').disabled = scoops.length >= MAX_SCOOPS; $('addScoop').style.opacity = scoops.length >= MAX_SCOOPS ? 0.4 : 1;
   $('rmScoop').disabled = scoops.length <= 1; $('rmScoop').style.opacity = scoops.length <= 1 ? 0.4 : 1;
-  if (top) tint(FLAVORS[top.flavor].color);
+  if (top) { tint(FLAVORS[top.flavor].color); puddleMesh.material.color.set(FLAVORS[top.flavor].color); }
 }
 function pickFlavor(i) {
-  userTouched = true;
-  const top = scoops[scoops.length - 1]; setFlavor(top, i);
-  doBurst(new THREE.Vector3(...modelTopWorld()), 28, [FLAVORS[i].color, '#fff']);
-  refreshUI();
+  userTouched = true; setFlavor(scoops[scoops.length - 1], i);
+  doBurst(modelTopWorld(), 28, [FLAVORS[i].color, '#fff']); refreshUI();
 }
-function modelTopWorld() { const v = new THREE.Vector3(); scoops[scoops.length - 1].group.getWorldPosition(v); return [v.x, v.y + 0.5, v.z + 0.4]; }
+function modelTopWorld() { const v = new THREE.Vector3(); scoops[scoops.length - 1].group.getWorldPosition(v); return v.add(new THREE.Vector3(0, 0.5, 0.4)); }
 
 FLAVORS.forEach((f, i) => {
   const card = document.createElement('button'); card.className = 'card'; card.style.setProperty('--c', f.color);
@@ -357,20 +499,21 @@ FLAVORS.forEach((f, i) => {
   const chip = document.createElement('button'); chip.className = 'chip';
   chip.innerHTML = `<i style="background:${f.color}"></i>${f.name}`; chip.onclick = () => pickFlavor(i); $('chips').append(chip);
 });
-$('addScoop').onclick = () => { userTouched = true; if (scoops.length < MAX_SCOOPS) addScoop((scoops[scoops.length - 1].flavor + 3) % FLAVORS.length); };
+$('addScoop').onclick = () => { userTouched = true; if (scoops.length < MAX_SCOOPS) { addScoop((scoops[scoops.length - 1].flavor + 3) % FLAVORS.length); sfx.pop(500); } };
 $('rmScoop').onclick = removeScoop;
 document.querySelectorAll('[data-top]').forEach(b => b.onclick = () => {
   const k = b.dataset.top; toppings[k] = !toppings[k]; b.classList.toggle('on', toppings[k]);
-  rebuildToppings(); refreshUI(); userTouched = true;
+  rebuildToppings(); refreshUI(); userTouched = true; sfx.pop(700);
 });
 let cartCount = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
 $('order').onclick = () => {
   cartCount++; $('cartCount').textContent = cartCount; $('cartBtn').classList.remove('bump'); void $('cartBtn').offsetWidth; $('cartBtn').classList.add('bump');
-  doBurst(new THREE.Vector3(...modelTopWorld()), 120);
+  doBurst(modelTopWorld(), 120); sfx.perfect(3);
   toast(`Added: ${scoops.length}-scoop cone · €${price().toFixed(2)}`);
 };
 $('cartBtn').onclick = () => toast(cartCount ? `${cartCount} cone${cartCount > 1 ? 's' : ''} in your order (demo)` : 'Your order is empty — build a cone!');
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; };
 
 /* ------------------------------------------------------------------ *
  *  Resize + loop
@@ -381,22 +524,22 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-const clock = new THREE.Clock(); let autoTimer = 0;
-const tmpV = new THREE.Vector3();
+const clock = new THREE.Clock(); let autoTimer = 0, wasPlayActive = false;
+const tmp = new THREE.Vector3(), dummyD = new THREE.Object3D();
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime; uTime.value = t;
 
-  // scroll velocity & pose
   scrollVel += ((scrollY - lastScroll) - scrollVel) * 0.2; lastScroll = scrollY;
-  const { id, p } = activePose(); current = p;
+  const ap = activePose(); activeId = ap.id; const current = ap.p;
   const k = 1 - Math.pow(0.0015, dt);
   for (const key of ['x', 'y', 's', 'tilt']) pose[key] += (current[key] - pose[key]) * k;
+  const inPlay = activeId === 'play';
+  model.visible = pose.y > -8;
 
   // auto-cycle hero flavors until user plays
   autoTimer += dt;
-  if (!userTouched && id === 'hero' && autoTimer > 2.8) {
-    autoTimer = 0; const top = scoops[scoops.length - 1]; setFlavor(top, (top.flavor + 1) % FLAVORS.length);
-    tint(FLAVORS[top.flavor].color); refreshUI();
+  if (!userTouched && activeId === 'hero' && autoTimer > 2.8) {
+    autoTimer = 0; const top = scoops[scoops.length - 1]; setFlavor(top, (top.flavor + 1) % FLAVORS.length); refreshUI();
   }
 
   // spin with inertia
@@ -407,34 +550,98 @@ function frame() {
   model.position.set(pose.x, pose.y + Math.sin(t * 1.2) * 0.08, 0);
   model.scale.setScalar(pose.s);
 
-  // recenter by scoop count
   const topY = scoopY(scoops.length - 1) + 0.7, cy = (-2.5 + topY) / 2;
   inner.position.y += (-cy - inner.position.y) * 0.08;
   shadow.position.y = -2.55 + (-cy) - 0.65;
+  puddleMesh.position.y = shadow.position.y + 0.02;
 
-  // scoop physics: drop-in spring + squash/stretch
-  scoops.forEach((s, i) => {
+  // main scoops: drop-in spring, squash/stretch, jelly, melt uniform
+  scoops.forEach(s => {
     s.vy += (s.targetY - s.group.position.y) * 90 * dt; s.vy *= 0.88; s.group.position.y += s.vy * dt;
     s.popV += (0 - s.pop) * 140 * dt; s.popV *= 0.9; s.pop += s.popV * dt;
     const sq = s.pop * 0.12, base = Math.min(1, s.group.scale.x + dt * 6);
-    const g = base; s.group.scale.set(g * (1 + sq), g * (1 - sq), g * (1 + sq));
+    s.group.scale.set(base * (1 + sq), base * (1 - sq), base * (1 + sq));
+    updateJelly(s, dt); s.u.uHeat.value = heat;
+  });
+
+  // ---------- sun + heat ----------
+  const sunOn = mouseActive && !inPlay && model.visible;
+  tmp.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(camera.position).normalize();
+  sunTarget.copy(camera.position).addScaledVector(tmp, 5.8);
+  sunPos.lerp(sunTarget, 1 - Math.pow(0.0005, dt));
+  sun.position.copy(sunPos); sunLight.position.copy(sunPos);
+  const sunK = sunOn ? 1 : 0;
+  sun.material.opacity += (sunK * 0.8 - sun.material.opacity) * 0.1; sun.visible = sun.material.opacity > 0.02;
+  sun.scale.setScalar(0.9 + Math.sin(t * 6) * 0.05 + heat * 0.35);
+  sunLight.intensity += (sunK * (1.8 + heat * 1.8) - sunLight.intensity) * 0.1;
+  // proximity in screen space to the cone centre
+  tmp.copy(model.position).project(camera);
+  const prox = sunOn ? Math.max(0, 1 - Math.hypot((mouse.x - tmp.x) * camera.aspect, mouse.y - tmp.y) / (0.5 * pose.s + 0.2)) : 0;
+  heat = Math.min(1, Math.max(0, heat + dt * (prox * 0.4 - 0.07)));
+  $('heatFill').style.width = (heat * 100) + '%';
+  $('heat').classList.toggle('hide', inPlay || activeId === 'end');
+  $('heatTxt').textContent = heat > 0.85 ? 'MELTDOWN! move the sun away!' : heat > 0.35 ? 'it\'s sweating…' : 'cursor = sun · hold it near the cone';
+
+  // drips + puddle
+  if (heat > 0.45 && model.visible && Math.random() < dt * heat * 9) {
+    const s = scoops[Math.floor(Math.random() * scoops.length)], d = dd[dripCursor++ % DRIPS], a = Math.random() * 6.283;
+    s.group.getWorldPosition(d.p); d.p.x += Math.cos(a) * 0.55 * pose.s; d.p.z += Math.sin(a) * 0.55 * pose.s; d.p.y -= 0.3 * pose.s;
+    d.vy = 0; d.on = true; drips.setColorAt((dripCursor - 1) % DRIPS, new THREE.Color(FLAVORS[s.flavor].color)); drips.instanceColor.needsUpdate = true;
+    if (t - lastDripSfx > 0.25) { sfx.drip(); lastDripSfx = t; }
+  }
+  const floorY = shadow.getWorldPosition(tmp).y;
+  dd.forEach((d, i) => {
+    if (d.on) { d.vy -= 9 * dt; d.p.y += d.vy * dt; if (d.p.y < floorY) { d.on = false; puddle = Math.min(1.5, puddle + 0.04); } }
+    dummyD.position.copy(d.on ? d.p : tmp.set(0, -99, 0)); dummyD.scale.set(1, d.on ? 1 + Math.min(1.5, -d.vy * 0.12) : 1, 1);
+    dummyD.updateMatrix(); drips.setMatrixAt(i, dummyD.matrix);
+  });
+  drips.instanceMatrix.needsUpdate = true;
+  puddle = Math.max(0, puddle - dt * (heat < 0.2 ? 0.09 : 0.01));
+  puddleMesh.scale.setScalar(Math.max(0.001, puddle * 0.9 * (0.9 + Math.sin(t * 2) * 0.03)));
+
+  // ---------- game ----------
+  const gTarget = inPlay ? 0 : -9;
+  game.showY += (gTarget - game.showY) * k;
+  gameG.visible = game.showY > -8.5;
+  if (!inPlay && game.state === 'play') { game.state = 'idle'; gameReset(); updateGameUI(); $('gameBtn').style.display = ''; $('gameBtn').textContent = 'Start stacking'; }
+  const n = game.tower.length, mb = mobile();
+  const gs = mb ? 0.5 : 0.7, gx = mb ? 0 : 2.2, gy0 = mb ? 0.9 : 0.1;
+  gameG.scale.setScalar(gs);
+  gameG.position.x += ((gx) - gameG.position.x) * 0.1;
+  const gyT = gy0 - Math.max(0, n - 2) * 0.74 * gs;
+  gameG.position.y += (gyT + game.showY - gameG.position.y) * 0.1;
+  gCone.visible = gRim.visible = true;
+  if (game.swing) {
+    game.t += dt; const sp = Math.min(3.4, 1.6 + n * 0.12), amp = 1.15;
+    const s = game.swing.s; s.group.position.x = Math.sin(game.t * sp) * amp; s.group.position.y = GY(n) + 2.1 + Math.sin(game.t * sp * 2) * 0.05;
+    s.group.rotation.z = Math.cos(game.t * sp) * 0.12; updateJelly(s, dt);
+  }
+  if (game.drop) {
+    const d = game.drop, s = d.s; d.vy -= 20 * dt; s.group.position.y += d.vy * dt; s.group.rotation.z *= 0.9; updateJelly(s, dt);
+    if (s.group.position.y <= GY(n)) { game.drop = null; gameLand(d); }
+  }
+  game.tower.forEach((s, i) => {
+    const sway = Math.sin(t * 2.1 + i * 0.7) * 0.012 * i * Math.min(1.8, 0.4 + i * 0.15);
+    s.group.position.x = s.baseX + sway; s.group.rotation.z = sway * 0.5; updateJelly(s, dt);
+  });
+  game.falling = game.falling.filter(f => {
+    f.vy -= 14 * dt; const g = f.s.group; g.position.x += f.vx * dt; g.position.y += f.vy * dt; g.rotation.z += f.rot * dt; updateJelly(f.s, dt);
+    if (g.position.y < -8) { gameG.remove(g); return false; } return true;
   });
 
   // burst particles
   bp.forEach((b, i) => {
     if (b.life > 0) {
       b.life -= dt; b.v.y -= 7 * dt; b.p.addScaledVector(b.v, dt);
-      dummy.position.copy(b.p); dummy.rotation.set(b.r.x * t, b.r.y * t, b.r.z * t);
-      dummy.scale.setScalar(Math.min(1, b.life * 2));
-    } else { dummy.position.set(0, -99, 0); }
+      dummy.position.copy(b.p); dummy.rotation.set(b.r.x * t, b.r.y * t, b.r.z * t); dummy.scale.setScalar(Math.min(1, b.life * 2));
+    } else dummy.position.set(0, -99, 0);
     dummy.updateMatrix(); burst.setMatrixAt(i, dummy.matrix);
   });
   burst.instanceMatrix.needsUpdate = true;
 
-  // floating confetti, parallax with mouse + scroll
+  // floating confetti
   fl.forEach((f, i) => {
-    f.y -= (0.15 + Math.abs(scrollVel) * 0.05) * f.s * dt;
-    if (f.y < -5) f.y = 5; if (f.y > 5) f.y = -5;
+    f.y -= (0.15 + Math.abs(scrollVel) * 0.05) * f.s * dt; if (f.y < -5) f.y = 5;
     dummy.position.set(f.x + mouse.x * f.s * 0.4, f.y, f.z + mouse.y * 0.2);
     dummy.rotation.set(t * f.s + f.r, t * 0.6 * f.s, f.r); dummy.scale.setScalar(1);
     dummy.updateMatrix(); floaters.setMatrixAt(i, dummy.matrix);
@@ -451,6 +658,6 @@ function frame() {
 
 // init
 addScoop(0); setTimeout(() => addScoop(2), 350);
-refreshUI(); tint(FLAVORS[2].color);
+refreshUI();
 requestAnimationFrame(frame);
 setTimeout(() => $('loader').classList.add('hide'), 700);

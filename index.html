@@ -17,8 +17,10 @@
     <a href="#flavors">Flavors</a>
     <a href="#story">Story</a>
     <a href="#build">Build</a>
+    <a href="#play">Play</a>
   </nav>
-  <button class="cart" id="cartBtn">Cone <b id="cartCount">0</b></button>
+  <div class="navr"><button class="mute" id="mute" title="Sound">🔊</button>
+  <button class="cart" id="cartBtn">Cone <b id="cartCount">0</b></button></div>
 </header>
 
 <main>
@@ -32,7 +34,7 @@
         <a class="btn ghost" href="#flavors">Explore flavors</a>
       </div>
     </div>
-    <div class="hint"><span></span> drag · click a scoop</div>
+    <div class="hint"><span></span> drag · squish a scoop · chase it with the ☀ to melt it</div>
   </section>
 
   <section id="flavors" data-pose="flavors">
@@ -77,12 +79,23 @@
     </div>
   </section>
 
+  <section id="play" data-pose="play">
+    <div class="panel game">
+      <p class="eyebrow">Mini-game</p>
+      <h2>Stack <em>Attack.</em></h2>
+      <p class="lead" id="gameMsg">Scoops swing overhead. Tap, click or hit Space to drop one. Land it dead-center for a perfect combo — miss and it all slides off.</p>
+      <div class="gstats"><div><b id="gScore">0</b><span>scoops</span></div><div><b id="gCombo">0</b><span>combo</span></div><div><b id="gBest">0</b><span>best</span></div></div>
+      <button class="btn big" id="gameBtn">Start stacking</button>
+    </div>
+  </section>
+
   <footer>
     <div class="marquee"><div>pistachio ✦ stracciatella ✦ fragola ✦ cioccolato ✦ limone ✦ nocciola ✦ mango ✦ mirtillo ✦ pistachio ✦ stracciatella ✦ fragola ✦ cioccolato ✦ limone ✦ nocciola ✦ mango ✦ mirtillo ✦</div></div>
     <p>© 2026 Dolce Nuvola · Made with WebGL · Brand name and flavors are placeholders</p>
   </footer>
 </main>
 
+<div class="heat" id="heat"><span>☀ heat</span><div><i id="heatFill"></i></div><small id="heatTxt">cursor = sun · hold it near the cone</small></div>
 <div class="toast" id="toast"></div>
 <div id="loader"><div>Dolce<span>Nuvola</span></div></div>
 <script type="module" src="/src/main.js"></script>
