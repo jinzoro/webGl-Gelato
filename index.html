@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dolce Nuvola — Handcrafted Gelato in 3D</title>
+<meta name="description" content="Build your own gelato cone in 3D. Handcrafted small-batch gelato, Italian-style." />
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="gl"></canvas>
+
+<header class="nav">
+  <a class="logo" href="#hero">Dolce<span>Nuvola</span></a>
+  <nav>
+    <a href="#flavors">Flavors</a>
+    <a href="#story">Story</a>
+    <a href="#build">Build</a>
+  </nav>
+  <button class="cart" id="cartBtn">Cone <b id="cartCount">0</b></button>
+</header>
+
+<main>
+  <section id="hero" data-pose="hero">
+    <div class="copy">
+      <p class="eyebrow">Small-batch · Italian-style · Est. 2026</p>
+      <h1>Scoop the <em>cloud.</em></h1>
+      <p class="lead">Silky gelato churned slowly, served slightly too generously. Drag the cone, poke the scoops, make a mess.</p>
+      <div class="cta">
+        <a class="btn" href="#build">Build your cone</a>
+        <a class="btn ghost" href="#flavors">Explore flavors</a>
+      </div>
+    </div>
+    <div class="hint"><span></span> drag · click a scoop</div>
+  </section>
+
+  <section id="flavors" data-pose="flavors">
+    <div class="copy right">
+      <p class="eyebrow">Eight flavors, one rule: real ingredients</p>
+      <h2>Pick a flavor,<br/>watch the world <em>change.</em></h2>
+      <div id="flavorCards" class="cards"></div>
+    </div>
+  </section>
+
+  <section id="story" data-pose="story">
+    <div class="copy">
+      <p class="eyebrow">The method</p>
+      <h2>Slow churn.<br/>Cold hands.<br/>Warm hearts.</h2>
+      <p class="lead">Less air than ice cream, more flavor per spoon. We source pistachios from Bronte, lemons from Amalfi and cocoa from single estates, then churn every batch fresh each morning.</p>
+      <ul class="stats">
+        <li><b>12%</b><span>air (vs 50% in ice cream)</span></li>
+        <li><b>-13°C</b><span>served a little warmer</span></li>
+        <li><b>0</b><span>artificial colors</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="build" data-pose="build">
+    <div class="panel">
+      <p class="eyebrow">Your cone, your rules</p>
+      <h2>Build it.</h2>
+      <div class="row"><label>Scoops</label>
+        <div class="seg"><button id="addScoop">+ Add scoop</button><button id="rmScoop">– Remove</button></div>
+      </div>
+      <div class="row"><label>Flavor for top scoop</label><div id="chips" class="chips"></div></div>
+      <div class="row"><label>Toppings</label>
+        <div class="chips" id="toppings">
+          <button data-top="sprinkles" class="chip on">Sprinkles</button>
+          <button data-top="cherry" class="chip">Cherry</button>
+          <button data-top="drizzle" class="chip">Choc drizzle</button>
+        </div>
+      </div>
+      <div class="total"><span id="summary">—</span><b id="price">€0.00</b></div>
+      <button class="btn big" id="order">Add to order</button>
+      <p class="fine">Demo storefront — checkout is a placeholder.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="marquee"><div>pistachio ✦ stracciatella ✦ fragola ✦ cioccolato ✦ limone ✦ nocciola ✦ mango ✦ mirtillo ✦ pistachio ✦ stracciatella ✦ fragola ✦ cioccolato ✦ limone ✦ nocciola ✦ mango ✦ mirtillo ✦</div></div>
+    <p>© 2026 Dolce Nuvola · Made with WebGL · Brand name and flavors are placeholders</p>
+  </footer>
+</main>
+
+<div class="toast" id="toast"></div>
+<div id="loader"><div>Dolce<span>Nuvola</span></div></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
