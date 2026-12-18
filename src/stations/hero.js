@@ -30,7 +30,7 @@ export function createHero(ctx) {
   let clickGate = false;
 
   return {
-    group, anchor: new THREE.Vector3(0, 0, 0), bg: new THREE.Color('#ffe6d6'),
+    group, anchor: new THREE.Vector3(0, 0, 0), bg: new THREE.Color('#fecd33'),
     camAt(f, fit, out) { out.pos.set(0, 0.2, lerp(10.5, 8.6, f) * fit); out.look.set(1.2, 0, 0); out.fov = 38; },
     update({ dt, t, active }) {
       // cursor point on the z=0 plane

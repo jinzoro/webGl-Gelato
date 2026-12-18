@@ -3,12 +3,12 @@
   "flavorOfDay": "pistacchio",
   "soldOut": [],
   "announcement": { "fr": "", "en": "" },
-  "address": "",
+  "address": "Bachkou, Casablanca",
   "mapsUrl": "",
-  "phone": "",
+  "phone": "06 18 40 15 09",
   "email": "",
   "whatsapp": "",
-  "timezone": "Europe/Paris",
+  "timezone": "Africa/Casablanca",
   "hours": {
     "mon": ["12:00", "22:00"], "tue": ["12:00", "22:00"], "wed": ["12:00", "22:00"], "thu": ["12:00", "22:00"],
     "fri": ["12:00", "23:00"], "sat": ["12:00", "23:00"], "sun": ["12:00", "22:00"]

@@ -21,12 +21,12 @@ export const FLAVORS = [
 ];
 
 export const FORMATS = [
-  { id: 'coppetta',  name: 'Coppetta',           sub: { fr: 'La coupe', en: 'The cup' },               desc: { fr: 'Jusqu’à trois parfums, une cuillère, aucune règle.', en: 'Up to three flavors, one spoon, zero rules.' },                accent: '#ffc9d6' },
-  { id: 'cono',      name: 'Cono',               sub: { fr: 'Le cornet classique', en: 'The classic cone' }, desc: { fr: 'Gaufre croustillante, boules généreuses. Mangez vite.', en: 'Crisp waffle, generous scoops. Eat fast.' },                 accent: '#ffe29a' },
-  { id: 'vaschetta', name: 'Vaschetta',          sub: { fr: 'À emporter', en: 'Take it home' },          desc: { fr: 'Un pot pour le congélateur et la cuillère de minuit.', en: 'A tub for the freezer and the late-night spoon.' },           accent: '#bfe0ff' },
-  { id: 'stecco',    name: 'Stecco',             sub: { fr: 'Sur bâtonnet', en: 'On a stick' },          desc: { fr: 'Enrobé, nappé, prêt pour la balade.', en: 'Dipped, drizzled and ready for the walk home.' },                accent: '#ffcab8' },
-  { id: 'brioche',   name: 'Brioche col gelato', sub: { fr: 'Le sandwich', en: 'The sandwich' },         desc: { fr: 'Brioche moelleuse, gelato bien froid à l’intérieur. Un rituel d’été.', en: 'Soft brioche bun, cold gelato inside. A summer ritual.' }, accent: '#ffdcae' },
-  { id: 'affogato',  name: 'Affogato',           sub: { fr: 'Le dessert', en: 'The dessert' },           desc: { fr: 'Gelato noyé dans un espresso brûlant. Doux-amer.', en: 'Gelato drowned in hot espresso. Sweet and bitter.' },            accent: '#dccbff' },
+  { id: 'coppetta',  name: 'Coppetta',           sub: { fr: 'La coupe', en: 'The cup' },               desc: { fr: 'Jusqu’à trois parfums, une cuillère, aucune règle.', en: 'Up to three flavors, one spoon, zero rules.' },                accent: '#ffd24d' },
+  { id: 'cono',      name: 'Cono',               sub: { fr: 'Le cornet classique', en: 'The classic cone' }, desc: { fr: 'Gaufre croustillante, boules généreuses. Mangez vite.', en: 'Crisp waffle, generous scoops. Eat fast.' },                 accent: '#ffc9a0' },
+  { id: 'vaschetta', name: 'Vaschetta',          sub: { fr: 'À emporter', en: 'Take it home' },          desc: { fr: 'Un pot pour le congélateur et la cuillère de minuit.', en: 'A tub for the freezer and the late-night spoon.' },           accent: '#ffe27a' },
+  { id: 'stecco',    name: 'Stecco',             sub: { fr: 'Sur bâtonnet', en: 'On a stick' },          desc: { fr: 'Enrobé, nappé, prêt pour la balade.', en: 'Dipped, drizzled and ready for the walk home.' },                accent: '#ffb8c0' },
+  { id: 'brioche',   name: 'Brioche col gelato', sub: { fr: 'Le sandwich', en: 'The sandwich' },         desc: { fr: 'Brioche moelleuse, gelato bien froid à l’intérieur. Un rituel d’été.', en: 'Soft brioche bun, cold gelato inside. A summer ritual.' }, accent: '#ffd9a0' },
+  { id: 'affogato',  name: 'Affogato',           sub: { fr: 'Le dessert', en: 'The dessert' },           desc: { fr: 'Gelato noyé dans un espresso brûlant. Doux-amer.', en: 'Gelato drowned in hot espresso. Sweet and bitter.' },            accent: '#e8b88a' },
 ];
 
 export const INGREDIENTS = [
@@ -38,27 +38,27 @@ export const INGREDIENTS = [
 ];
 
 export const SCENES = [
-  { id: 'hero',        label: { fr: 'Bienvenue', en: 'Welcome' },            bg: '#ffe6d6', theme: 'light', accent: '#ff5d8f', dwell: 1.0 },
-  { id: 'vetrina',     label: { fr: 'La Vitrine', en: 'The Display' },       bg: '#f6dfc0', theme: 'light', accent: '#e8743b', dwell: 3.2 },
-  { id: 'process',     label: { fr: 'Du verger à la coupe', en: 'Orchard to Cup' }, bg: '#d6ecc8', theme: 'light', accent: '#3f8f5a', dwell: 7.5 },
-  { id: 'formats',     label: { fr: 'Les Formats', en: 'The Formats' },      bg: '#ffe29a', theme: 'light', accent: '#ff5d8f', dwell: 3.6 },
-  { id: 'ingredients', label: { fr: 'Ingrédients', en: 'Ingredients' },      bg: '#d4eed6', theme: 'light', accent: '#3f8f5a', dwell: 2.6 },
-  { id: 'finale',      label: { fr: 'Venez nous voir', en: 'Visit us' },     bg: '#ffc7d6', theme: 'light', accent: '#ff3d77', dwell: 1.3 },
+  { id: 'hero',        label: { fr: 'Bienvenue', en: 'Welcome' },            bg: '#fecd33', theme: 'light', accent: '#8f1d2c', dwell: 1.0 },
+  { id: 'vetrina',     label: { fr: 'La Vitrine', en: 'The Display' },       bg: '#ffd95e', theme: 'light', accent: '#8f1d2c', dwell: 3.2 },
+  { id: 'process',     label: { fr: 'Du verger à la coupe', en: 'Orchard to Cup' }, bg: '#f1e590', theme: 'light', accent: '#8f1d2c', dwell: 7.5 },
+  { id: 'formats',     label: { fr: 'Les Formats', en: 'The Formats' },      bg: '#ffc93c', theme: 'light', accent: '#8f1d2c', dwell: 3.6 },
+  { id: 'ingredients', label: { fr: 'Ingrédients', en: 'Ingredients' },      bg: '#ffe48a', theme: 'light', accent: '#8f1d2c', dwell: 2.6 },
+  { id: 'finale',      label: { fr: 'Venez nous voir', en: 'Visit us' },     bg: '#7a1424', theme: 'dark', accent: '#fecd33', dwell: 1.3 },
 ];
 export const MOVE_LEN = 1.0;          // scroll length (in viewport heights) of each flight between scenes
 export const SPRINKLES = ['#ff5d8f', '#ffd23f', '#3ec5ff', '#7ee081', '#ffffff', '#b07cff'];
 
 /** The whole journey, orchard to cup. (Sourcing claims are generic placeholders until the shop confirms its real suppliers.) */
 export const PROCESS = [
-  { title: { fr: 'Le verger', en: 'The orchard' }, bg: '#d6ecc8',
+  { title: { fr: 'Le verger', en: 'The orchard' }, bg: '#f1e590',
     line: { fr: 'Tout commence au verger : des fruits cultivés en bio, sans pesticides de synthèse, mûris au soleil et cueillis à maturité.', en: 'It all starts in the orchard: organically grown fruit, no synthetic pesticides, ripened in the sun and picked at peak maturity.' } },
-  { title: { fr: 'La récolte', en: 'The harvest' }, bg: '#f4e6b8',
+  { title: { fr: 'La récolte', en: 'The harvest' }, bg: '#ffd95e',
     line: { fr: 'Cueillette à la main, caisse après caisse. Seuls les meilleurs fruits, de saison, entrent à l’atelier.', en: 'Picked by hand, crate after crate. Only the best seasonal fruit makes it to the workshop.' } },
-  { title: { fr: 'Le mélange', en: 'The blend' }, bg: '#ffdce3',
+  { title: { fr: 'Le mélange', en: 'The blend' }, bg: '#ffc2c9',
     line: { fr: 'Les fruits sont lavés puis mixés avec du lait frais et un peu de sucre. Rien d’artificiel : le goût vient du fruit.', en: 'The fruit is washed and blended with fresh milk and a little sugar. Nothing artificial: the flavor comes from the fruit.' } },
-  { title: { fr: 'Le turbinage', en: 'The churn' }, bg: '#d3ece6',
+  { title: { fr: 'Le turbinage', en: 'The churn' }, bg: '#ffe9a3',
     line: { fr: 'Le mélange est turbiné lentement, avec peu d’air, pour une texture dense, lisse et intense en goût.', en: 'The mix is churned slowly with little air, for a dense, smooth, intensely flavored texture.' } },
-  { title: { fr: 'La vitrine', en: 'The display' }, bg: '#f6dfc0',
+  { title: { fr: 'La vitrine', en: 'The display' }, bg: '#fecd33',
     line: { fr: 'Le gelato repose à la bonne température, puis rejoint la vitrine. Il ne reste plus qu’à choisir.', en: 'The gelato rests at the perfect temperature, then joins the display case. All that is left is to choose.' } },
 ];
 export const FRUITS = {

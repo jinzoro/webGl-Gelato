@@ -88,7 +88,7 @@ export function createVetrina(ctx) {
   cup.add(cupBody); cup.visible = false; ctx.camera.add(cup);
   const slots = [new THREE.Vector3(-0.22, 0.84, 0.06), new THREE.Vector3(0.22, 0.84, 0.06), new THREE.Vector3(0, 1.0, -0.16)];
   const inCup = [], flying = [];
-  function stripes() { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#fff' : '#ff5d8f'; x.fillRect(i * 32, 0, 32, 64); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  function stripes() { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#fff6dc' : '#fecd33'; x.fillRect(i * 32, 0, 32, 64); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
   const cupScale = fit => (fit > 1.2 ? 0.42 : 0.62);
   function layoutCup(fit) { const mobile = fit > 1.2; cup.scale.setScalar(cupScale(fit)); cup.position.set(mobile ? 0.9 : 2.05, mobile ? -1.3 : -1.12, -4.4); }
 
@@ -107,7 +107,7 @@ export function createVetrina(ctx) {
 
   const hover = { i: -1 };
   const api = {
-    group, anchor: new THREE.Vector3(0, 0, -48), bg: new THREE.Color('#f6dfc0'),
+    group, anchor: new THREE.Vector3(0, 0, -48), bg: new THREE.Color('#ffd95e'),
     cup: inCup, onChange: null,
     refreshBadge() { if (badge) { badge.material.map = badgeTex(); badge.material.needsUpdate = true; } pans.forEach((p, i) => { if (sold(i)) { p.label.material.map = labelTex(FLAVORS[i], true); p.label.material.needsUpdate = true; } }); },
     camAt(f, fit, out) { const x = lerp(-7.2, 7.2, f); out.pos.set(x, 1.9, 5.6 * fit); out.look.set(x * 0.97, -0.1, 0); out.fov = 44; },

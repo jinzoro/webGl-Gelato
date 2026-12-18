@@ -14,7 +14,7 @@ export const BUILDERS = {
   coppetta() {
     const g = new THREE.Group(), sc = [];
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-    for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#fff' : '#ff5d8f'; x.fillRect(i * 32, 0, 32, 64); }
+    for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#fff6dc' : '#fecd33'; x.fillRect(i * 32, 0, 32, 64); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     g.add(new THREE.Mesh(lathe([[0, 0], [0.5, 0], [0.7, 0.95], [0.74, 0.98], [0.7, 0.94]]), new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, side: THREE.DoubleSide })));
     [[F('pistacchio'), -0.28, 1.12, 0.05, 0.62], [F('fragola'), 0.3, 1.12, 0.05, 0.62], [F('fior-di-latte'), 0, 1.5, -0.1, 0.6]].forEach(a => { const s = scoopAt(...a); sc.push(s); g.add(s.group); });
@@ -29,7 +29,7 @@ export const BUILDERS = {
   },
   vaschetta() {
     const g = new THREE.Group();
-    const lab = textTexture('GELATO', { w: 512, h: 256, bg: '#ffffff', fg: '#ff5d8f', font: 'italic 700 110px Georgia, serif', sub: 'Passione di Gelato', subFont: '500 34px system-ui, sans-serif' });
+    const lab = textTexture('GELATO', { w: 512, h: 256, bg: '#ffffff', fg: '#8f1d2c', font: 'italic 700 110px Georgia, serif', sub: 'Passione di Gelato', subFont: '500 34px system-ui, sans-serif' });
     lab.wrapS = THREE.RepeatWrapping;
     const body = new THREE.Mesh(lathe([[0, 0], [0.66, 0], [0.8, 1.15], [0.84, 1.2]], 64), new THREE.MeshStandardMaterial({ map: lab, roughness: 0.4, side: THREE.DoubleSide })); g.add(body);
     const fill = new THREE.Mesh(new THREE.SphereGeometry(0.8, 40, 20, 0, 6.283, 0, 1.4), new THREE.MeshPhysicalMaterial({ map: gelatoTexture(F('pistacchio')), roughness: 0.5, clearcoat: 0.3 })); fill.scale.y = 0.3; fill.position.y = 1.1; g.add(fill);

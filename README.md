@@ -54,3 +54,6 @@ src/stations/*.js      one file per 3D scene (hero, vetrina, process (orchard to
 - Carte de fidélité : QR code + tampons stockés sur l'appareil ; PIN équipe par défaut `1234` (à changer dans `shop.json`).
 - **Commande / paiement en ligne : retirés pour le moment**, à ajouter plus tard si le client le souhaite.
 - Horaires, adresse et photos actuels sont des **exemples** à remplacer par les vraies infos.
+
+## Couleurs de marque
+Palette tirée de l'Instagram du client : jaune soleil `#FECD33` (fond, avatar, gobelets) et bordeaux `#8F1D2C` (logo). Variables CSS dans `src/style.css` (`--brand`, `--accent`, `--ink`), couleurs de scènes dans `SCENES` (`src/config.js`). Adresse (Bachkou, Casablanca) et téléphone repris de la bio Instagram ; **les horaires restent des exemples**.

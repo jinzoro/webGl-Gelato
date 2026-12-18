@@ -40,7 +40,7 @@ export function createFinale(ctx) {
   });
   let hov = -1;
   return {
-    group, anchor: new THREE.Vector3(0, 0, -262), bg: new THREE.Color('#ffc7d6'),
+    group, anchor: new THREE.Vector3(0, 0, -262), bg: new THREE.Color('#7a1424'),
     camAt(f, fit, out) { out.pos.set(lerp(-1, 0.6, f), lerp(0.8, 0.2, f), lerp(14, 12.5, f) * fit); out.look.set(1.2, 0, 0); out.fov = 40; },
     update({ dt, t, active }) {
       // photo wall

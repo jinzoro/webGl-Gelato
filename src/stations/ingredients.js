@@ -26,7 +26,7 @@ export function createIngredients(ctx) {
   });
   let idxWord = -1;
   const api = {
-    group, anchor: new THREE.Vector3(0, 0, -208), bg: new THREE.Color('#d4eed6'), index: 0, onWord: null,
+    group, anchor: new THREE.Vector3(0, 0, -208), bg: new THREE.Color('#ffe48a'), index: 0, onWord: null,
     camAt(f, fit, out) { const e = f; out.pos.set(Math.sin(f * 5) * 1.3, Math.cos(f * 4) * 0.6 + 0.3, lerp(15, -9, e) * (fit > 1 ? 1 : 1)); out.look.set(Math.sin(f * 5 + 0.6) * 1.2, 0, out.pos.z - 10); out.fov = 52; },
     update({ dt, t, f }) {
       const word = clamp(Math.floor(f * INGREDIENTS.length), 0, INGREDIENTS.length - 1);
