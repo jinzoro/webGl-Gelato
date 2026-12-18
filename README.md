@@ -1,21 +1,40 @@
-# Dolce Nuvola — interactive WebGL gelato showcase
+# Capriso — Passione di Gelato · immersive WebGL showcase
 
-Three.js + Vite. Fully procedural (no external assets), so it's trivially rebrandable.
+A full-site 3D experience (Three.js + Vite). The whole page is one persistent 3D world: scrolling flies the
+camera through six scenes, and every scene is interactive. No external assets — all models, textures and
+sounds are generated in code, so it's light and easy to rebrand.
 
 ```
 npm install
-npm run dev      # local dev
+npm run dev      # http://localhost:5173
 npm run build    # static site in dist/ (deploy anywhere)
 ```
 
-**Signature interactions**
-- **Jelly scoops** – press & hold a scoop to dent it (GPU vertex deformation); release and it wobbles back.
-- **Heat-seeking sun** – your cursor is a sun that relights the scene. Linger near the cone and the gelato *melts*: sagging scoops, drip tongues, falling drops, a growing puddle. Move away and it refreezes.
-- **Stack Attack** – scoops swing overhead; drop them onto a tower. Land dead-center for perfect combos, miss and it slides off.
-- **Sound design** (WebAudio, no files, mute button) and a cursor confetti trail.
+## The journey
+| # | Scene | What happens |
+|---|-------|--------------|
+| 0 | **Benvenuti** | A cloud of gelato scoops that flee from your cursor and explode when you click. |
+| 1 | **La Vetrina** | Glide along the gelato display case. Hover a tub (it lifts), click it: a scoop flies into your cup. Order it. |
+| 2 | **Il Laboratorio** | A churning vessel with a live swirl shader. Pick a flavor to recolor the batch, press & drag to stir. |
+| 3 | **I Formati** | Cup, cone, tub, stick, brioche, affogato — scroll (or Prev/Next) rotates the carousel and recolors the stage. |
+| 4 | **Ingredienti** | The camera flies through a storm of pistachios, hazelnuts, lemons, strawberries and coffee beans. |
+| 5 | **Vieni a trovarci** | A gelato planet orbited by every format, with contact info. |
 
-**Other interactions:** drag to spin the cone (with inertia) · click a scoop to cycle its flavor + sprinkle burst ·
-scroll to move the cone between scenes · build your own cone (1–3 scoops, flavors, toppings, live price) ·
-mouse parallax on camera and floating confetti · background tint follows the flavor.
+**Navigation:** scroll to fly · side dots · full-screen Menu · ←/→ keys. Jumping between scenes triggers a
+gelato-drip curtain transition. Custom morphing cursor, sound effects (mute button), mobile layout.
 
-**Rebrand:** edit `FLAVORS`, `PRICE`, colors in `src/main.js`, copy in `index.html`, theme vars in `src/style.css`.
+## Make it the client's
+Everything editable is in **`src/config.js`**: brand name, Instagram link, flavors (name/color/notes), formats,
+scene colors and scroll lengths. Copy lives in `index.html`; typography/theme in `src/style.css`.
+
+> **Placeholder content:** flavors, formats, descriptions and the address/hours lines are *sample* content.
+> Replace them with the shop's real menu, photos, logo and brand colors before going live.
+
+## Structure
+```
+src/main.js            engine: renderer, scroll timeline, camera rig, navigation, cursor, UI wiring
+src/config.js          brand + content
+src/materials.js       procedural textures, jelly scoop, helpers
+src/audio.js           WebAudio sound effects
+src/stations/*.js      one file per 3D scene (hero, vetrina, lab, formats, ingredients, finale)
+```

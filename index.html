@@ -2,102 +2,106 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Dolce Nuvola — Handcrafted Gelato in 3D</title>
-<meta name="description" content="Build your own gelato cone in 3D. Handcrafted small-batch gelato, Italian-style." />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Capriso — Passione di Gelato</title>
+<meta name="description" content="Capriso — Passione di Gelato. Step inside an immersive 3D gelateria." />
 <link rel="stylesheet" href="/src/style.css" />
 </head>
-<body>
-<div id="bg"></div>
+<body data-theme="light">
 <canvas id="gl"></canvas>
+<div id="spacer"></div>
 
-<header class="nav">
-  <a class="logo" href="#hero">Dolce<span>Nuvola</span></a>
-  <nav>
-    <a href="#flavors">Flavors</a>
-    <a href="#story">Story</a>
-    <a href="#build">Build</a>
-    <a href="#play">Play</a>
-  </nav>
-  <div class="navr"><button class="mute" id="mute" title="Sound">🔊</button>
-  <button class="cart" id="cartBtn">Cone <b id="cartCount">0</b></button></div>
-</header>
+<div id="ui">
+  <header class="top">
+    <a class="logo" href="#" data-go="0" data-cursor="Home">Capriso<small>Passione di Gelato</small></a>
+    <div class="top-r">
+      <button class="pill" id="mute" aria-label="Toggle sound" data-cursor="Sound">♪ on</button>
+      <button class="pill" id="orderBtn" data-cursor="Order">Order <b id="orderCount">0</b></button>
+      <button class="pill solid" id="menuBtn" data-cursor="Menu">Menu</button>
+    </div>
+  </header>
 
-<main>
-  <section id="hero" data-pose="hero">
-    <div class="copy">
-      <p class="eyebrow">Small-batch · Italian-style · Est. 2026</p>
-      <h1>Scoop the <em>cloud.</em></h1>
-      <p class="lead">Silky gelato churned slowly, served slightly too generously. Drag the cone, poke the scoops, make a mess.</p>
-      <div class="cta">
-        <a class="btn" href="#build">Build your cone</a>
-        <a class="btn ghost" href="#flavors">Explore flavors</a>
+  <nav class="rail" id="rail" aria-label="Scenes"></nav>
+
+  <!-- 0 · hero -->
+  <section class="scene" id="s-hero">
+    <div class="block left">
+      <p class="eyebrow r" style="--i:0">Benvenuti</p>
+      <h1 class="r" style="--i:1"><span class="big">Capriso</span><em>Passione di Gelato</em></h1>
+      <p class="lead r" style="--i:2">Step inside. Everything here moves, melts and answers back. Touch the gelato clouds, then follow the scoops into the shop.</p>
+      <div class="cta r" style="--i:3"><button class="btn" data-go="1" data-cursor="Enter">Enter the vetrina</button><button class="btn ghost" data-go="3" data-cursor="Go">See every format</button></div>
+    </div>
+    <div class="scrollhint r" style="--i:5"><span></span>scroll to fly</div>
+  </section>
+
+  <!-- 1 · vetrina -->
+  <section class="scene" id="s-vetrina">
+    <div class="block top-left">
+      <p class="eyebrow r" style="--i:0">01 — La Vetrina</p>
+      <h2 class="r" style="--i:1">Walk the <em>counter.</em></h2>
+      <p class="lead small r" style="--i:2">Scroll to glide along the display. Hover a tub, click it, and a scoop flies into your cup.</p>
+    </div>
+    <div class="cup-panel r" style="--i:3">
+      <p class="eyebrow">Your cup · <b id="cupCount">0</b>/3</p>
+      <p id="cupList">Nothing yet. Click a flavor.</p>
+      <div class="cta"><button class="btn small" id="cupOrder" data-cursor="Order">Order this cup</button><button class="btn small ghost" id="cupClear" data-cursor="Clear">Clear</button></div>
+    </div>
+  </section>
+
+  <!-- 2 · lab -->
+  <section class="scene" id="s-lab">
+    <div class="block left">
+      <p class="eyebrow r" style="--i:0">02 — Il Laboratorio</p>
+      <h2 class="r" style="--i:1">Slow churn.<br/>Cold hands.<br/><em>Warm hearts.</em></h2>
+      <p class="lead small r" style="--i:2">Gelato is churned slowly, with less air and more flavor. Pick a flavor to recolor the batch, then press and drag the surface to stir it yourself.</p>
+      <div class="chips r" style="--i:3" id="labChips"></div>
+    </div>
+  </section>
+
+  <!-- 3 · formats -->
+  <section class="scene" id="s-formats">
+    <div class="block left fm">
+      <p class="eyebrow r" style="--i:0">03 — I Formati · <span id="fmIdx">01</span> / 06</p>
+      <h2 class="r fm-name" style="--i:1" id="fmName">Coppetta</h2>
+      <p class="eyebrow sub r" style="--i:2" id="fmSub">The cup</p>
+      <p class="lead small r" style="--i:3" id="fmDesc"></p>
+      <div class="cta r" style="--i:4"><button class="btn small ghost" id="fmPrev" data-cursor="Prev">← Prev</button><button class="btn small" id="fmNext" data-cursor="Next">Next →</button></div>
+    </div>
+  </section>
+
+  <!-- 4 · ingredients -->
+  <section class="scene" id="s-ingredients">
+    <div class="block left ing">
+      <p class="eyebrow r" style="--i:0">04 — Ingredienti</p>
+      <h2 class="ing-word r" style="--i:1" id="ingWord">Pistacchio</h2>
+      <p class="lead r" style="--i:2" id="ingLine"></p>
+    </div>
+  </section>
+
+  <!-- 5 · finale -->
+  <section class="scene" id="s-finale">
+    <div class="block left">
+      <p class="eyebrow r" style="--i:0">05 — Vieni a trovarci</p>
+      <h2 class="r" style="--i:1">See you<br/><em>at the counter.</em></h2>
+      <div class="info r" style="--i:2">
+        <div><b>Address</b><span>Add the shop address here</span></div>
+        <div><b>Hours</b><span>Add opening hours here</span></div>
       </div>
-    </div>
-    <div class="hint"><span></span> drag · squish a scoop · chase it with the ☀ to melt it</div>
-  </section>
-
-  <section id="flavors" data-pose="flavors">
-    <div class="copy right">
-      <p class="eyebrow">Eight flavors, one rule: real ingredients</p>
-      <h2>Pick a flavor,<br/>watch the world <em>change.</em></h2>
-      <div id="flavorCards" class="cards"></div>
+      <div class="cta r" style="--i:3"><a class="btn" id="igLink" target="_blank" rel="noopener" data-cursor="Open">Follow on Instagram</a><button class="btn ghost" data-go="0" data-cursor="Top">Back to the start</button></div>
     </div>
   </section>
+</div>
 
-  <section id="story" data-pose="story">
-    <div class="copy">
-      <p class="eyebrow">The method</p>
-      <h2>Slow churn.<br/>Cold hands.<br/>Warm hearts.</h2>
-      <p class="lead">Less air than ice cream, more flavor per spoon. We source pistachios from Bronte, lemons from Amalfi and cocoa from single estates, then churn every batch fresh each morning.</p>
-      <ul class="stats">
-        <li><b>12%</b><span>air (vs 50% in ice cream)</span></li>
-        <li><b>-13°C</b><span>served a little warmer</span></li>
-        <li><b>0</b><span>artificial colors</span></li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="build" data-pose="build">
-    <div class="panel">
-      <p class="eyebrow">Your cone, your rules</p>
-      <h2>Build it.</h2>
-      <div class="row"><label>Scoops</label>
-        <div class="seg"><button id="addScoop">+ Add scoop</button><button id="rmScoop">– Remove</button></div>
-      </div>
-      <div class="row"><label>Flavor for top scoop</label><div id="chips" class="chips"></div></div>
-      <div class="row"><label>Toppings</label>
-        <div class="chips" id="toppings">
-          <button data-top="sprinkles" class="chip on">Sprinkles</button>
-          <button data-top="cherry" class="chip">Cherry</button>
-          <button data-top="drizzle" class="chip">Choc drizzle</button>
-        </div>
-      </div>
-      <div class="total"><span id="summary">—</span><b id="price">€0.00</b></div>
-      <button class="btn big" id="order">Add to order</button>
-      <p class="fine">Demo storefront — checkout is a placeholder.</p>
-    </div>
-  </section>
-
-  <section id="play" data-pose="play">
-    <div class="panel game">
-      <p class="eyebrow">Mini-game</p>
-      <h2>Stack <em>Attack.</em></h2>
-      <p class="lead" id="gameMsg">Scoops swing overhead. Tap, click or hit Space to drop one. Land it dead-center for a perfect combo — miss and it all slides off.</p>
-      <div class="gstats"><div><b id="gScore">0</b><span>scoops</span></div><div><b id="gCombo">0</b><span>combo</span></div><div><b id="gBest">0</b><span>best</span></div></div>
-      <button class="btn big" id="gameBtn">Start stacking</button>
-    </div>
-  </section>
-
-  <footer>
-    <div class="marquee"><div>pistachio ✦ stracciatella ✦ fragola ✦ cioccolato ✦ limone ✦ nocciola ✦ mango ✦ mirtillo ✦ pistachio ✦ stracciatella ✦ fragola ✦ cioccolato ✦ limone ✦ nocciola ✦ mango ✦ mirtillo ✦</div></div>
-    <p>© 2026 Dolce Nuvola · Made with WebGL · Brand name and flavors are placeholders</p>
-  </footer>
-</main>
-
-<div class="heat" id="heat"><span>☀ heat</span><div><i id="heatFill"></i></div><small id="heatTxt">cursor = sun · hold it near the cone</small></div>
-<div class="toast" id="toast"></div>
-<div id="loader"><div>Dolce<span>Nuvola</span></div></div>
+<div id="menu" aria-hidden="true">
+  <button class="menu-close pill" id="menuClose" data-cursor="Close">Close ✕</button>
+  <ol id="menuList"></ol>
+  <p class="menu-foot">Capriso — Passione di Gelato</p>
+</div>
+<div id="curtain"></div>
+<div id="tip"></div>
+<div id="toast"></div>
+<div id="cursor"><span></span></div>
+<div id="loader"><div class="ld-name">Capriso</div><div class="ld-bar"><i></i></div></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
