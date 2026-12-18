@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FLAVORS, PROCESS, FRUITS } from '../config.js';
+import { FLAVORS, PROCESS, FRUITS, ORCHARD } from '../config.js';
 import { glowTexture, gelatoTexture, uTime, lerp, clamp, smooth, createScoop, makeCone } from '../materials.js';
 
 const FRAG = /* glsl */`
@@ -66,6 +66,36 @@ function berry(s = 1) { const g = new THREE.Group(); g.add(new THREE.Mesh(BERRY_
 const leafGeo = (() => { const g = new THREE.PlaneGeometry(1, 1, 4, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), a = p.getY(i) + 0.5, w = 0.18 + 0.82 * Math.sin(Math.PI * Math.pow(a, 0.8)); p.setXYZ(i, x * 0.95 * w, a * 1.8, x * x * 0.8 + a * a * 0.4); } g.computeVertexNormals(); return g; })();
 const LEAF_MAT = Std('#ffffff', { map: leafTex, roughness: 0.5, side: THREE.DoubleSide });
 const leaf = (s = 1) => { const m = new THREE.Mesh(leafGeo, LEAF_MAT); m.scale.setScalar(s); return m; };
+
+/* ---- more fruit: each builder returns a Group at ~1 unit size with userData.kind; `h` is the half height used for hanging ---- */
+const gradTex = stops => cv(64, 128, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); stops.forEach(([o, col]) => gr.addColorStop(o, col)); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const MAT = (map, o = {}) => Phy('#ffffff', { map, roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.35, ...o });
+const STEM = Std('#6b4a2a', { roughness: 0.8 });
+const mesh = (geo, mat, y = 0, sc = [1, 1, 1]) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.scale.set(...sc); return m; };
+const stemOn = (g, y, len = 0.28) => { const s = mesh(new THREE.CylinderGeometry(0.03, 0.045, len, 8), STEM, y + len / 2 - 0.04); s.rotation.z = 0.2; g.add(s); const lf = leaf(0.35); lf.position.set(0.04, y + len * 0.5, 0); lf.rotation.set(0.4, 0, -1.2); g.add(lf); };
+const wrap = (kind, s, body, h) => { const g = new THREE.Group(); body(g); g.scale.setScalar(s); g.userData.kind = kind; g.userData.h = h; return g; };
+const SPH = new THREE.SphereGeometry(0.5, 40, 28);
+const orangeMat = Phy('#ff9a1f', { roughness: 0.5, bumpMap: peelBump, bumpScale: 2.8, clearcoat: 0.25 });
+const mangoGeo = lathe(t => [0.46 * Math.pow(Math.sin(Math.PI * t), 0.7) * (1.18 - 0.3 * t), (t - 0.5) * 1.5], 40);
+const pearGeo = lathe(t => [(0.2 + 0.34 * Math.pow(1 - t, 1.3)) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.02 + t * 0.98)), 0.55), (t - 0.5) * 1.45], 44);
+const figGeo = lathe(t => [0.46 * Math.pow(Math.sin(Math.PI * (0.1 + 0.8 * t)), 0.95) * (1 - 0.55 * t * t), (t - 0.5) * 1.2], 40);
+const BUILDERS = {
+  lemon: s => lemon(s), strawberry: s => berry(s),
+  orange: s => wrap('orange', s, g => { g.add(mesh(SPH, orangeMat, 0, [1.08, 1, 1.08])); const n = mesh(new THREE.SphereGeometry(0.07, 10, 8), STEM, 0.5); g.add(n); stemOn(g, 0.5, 0.18); }, 0.55),
+  mango: s => wrap('mango', s, g => { const m = mesh(mangoGeo, MAT(gradTex([[0, '#e5472c'], [0.35, '#ffb52e'], [0.75, '#f2c230'], [1, '#9cc83a']]), { roughness: 0.38 })); m.rotation.z = 0.25; g.add(m); stemOn(g, 0.7, 0.2); }, 0.75),
+  peach: s => wrap('peach', s, g => { g.add(mesh(SPH, MAT(gradTex([[0, '#ff7f66'], [0.6, '#ffb07a'], [1, '#ffd9a0']]), { roughness: 0.6, bumpMap: peelBump, bumpScale: 0.6 }), 0, [1.05, 0.98, 1.05])); stemOn(g, 0.48, 0.2); }, 0.52),
+  apricot: s => wrap('apricot', s * 0.78, g => { g.add(mesh(SPH, MAT(gradTex([[0, '#ff9a3d'], [1, '#ffc15a']]), { roughness: 0.6 }), 0, [1, 0.95, 1])); stemOn(g, 0.46, 0.2); }, 0.5),
+  pear: s => wrap('pear', s, g => { g.add(mesh(pearGeo, MAT(gradTex([[0, '#d4c43c'], [0.5, '#c8d44a'], [1, '#9fbf3a']]), { roughness: 0.5, bumpMap: peelBump, bumpScale: 0.5 }))); stemOn(g, 0.72, 0.3); }, 0.74),
+  apple: s => wrap('apple', s, g => { g.add(mesh(SPH, MAT(gradTex([[0, '#a3141d'], [0.5, '#d8262f'], [1, '#e8503a']]), { roughness: 0.28, clearcoat: 0.8 }), 0, [1.08, 0.98, 1.08])); stemOn(g, 0.46, 0.25); }, 0.5),
+  cherry: s => wrap('cherry', s * 0.7, g => { const m = Phy('#b3002d', { roughness: 0.15, clearcoat: 1 }); [[-0.28, 0], [0.28, 0.1]].forEach(([x, z], i) => { const c = mesh(SPH, m, 0, [0.62, 0.6, 0.62]); c.position.set(x, -0.1 - i * 0.06, z); g.add(c); const st = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.75, 6), CALYX, 0.38); st.position.set(x * 0.5, 0.3, z * 0.5); st.rotation.z = -x * 0.9; g.add(st); }); }, 0.6),
+  pomegranate: s => wrap('pomegranate', s, g => { g.add(mesh(SPH, Phy('#bf2230', { roughness: 0.35, clearcoat: 0.6, bumpMap: peelBump, bumpScale: 0.8 }), 0, [1.02, 0.98, 1.02])); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, c = mesh(new THREE.ConeGeometry(0.06, 0.2, 5), Phy('#9c1c28', { roughness: 0.5 }), 0.52); c.position.x = Math.cos(a) * 0.09; c.position.z = Math.sin(a) * 0.09; g.add(c); } stemOn(g, 0.5, 0.12); }, 0.5),
+  dragonfruit: s => wrap('dragonfruit', s, g => { g.add(mesh(SPH, Phy('#e5128c', { roughness: 0.4, clearcoat: 0.4 }), 0, [0.9, 1.22, 0.9])); const GA = 2.399963; for (let i = 0; i < 34; i++) { const y = 1 - (i / 33) * 2, r = Math.sqrt(1 - y * y), a = i * GA, n = V(Math.cos(a) * r, y, Math.sin(a) * r), c = mesh(new THREE.ConeGeometry(0.07, 0.3, 5), Std(i % 3 ? '#7ac24a' : '#5aa83a', { roughness: 0.6 })); c.position.set(n.x * 0.46, n.y * 0.6, n.z * 0.46); c.quaternion.setFromUnitVectors(V(0, 1, 0), V(n.x * 0.9, n.y * 0.8 + 0.25, n.z * 0.9).normalize()); c.rotateX(0.5); g.add(c); } }, 0.65),
+  pricklypear: s => wrap('pricklypear', s, g => { g.add(mesh(SPH, MAT(gradTex([[0, '#8fb34a'], [0.6, '#b4b84a'], [1, '#d44a60']]), { roughness: 0.55, bumpMap: peelBump, bumpScale: 1.4 }), 0, [0.78, 1.22, 0.78])); const crown = mesh(new THREE.TorusGeometry(0.16, 0.04, 8, 16), STEM, 0.6); crown.rotation.x = Math.PI / 2; g.add(crown); }, 0.62),
+  fig: s => wrap('fig', s, g => { const m = mesh(figGeo, MAT(gradTex([[0, '#3d1a47'], [0.55, '#6a2f66'], [1, '#8a4a70']]), { roughness: 0.5 })); m.rotation.x = Math.PI; g.add(m); stemOn(g, 0.62, 0.2); }, 0.62),
+  pistachio: s => wrap('pistachio', s, g => { const shell = Phy('#c9d98a', { roughness: 0.5, bumpMap: peelBump, bumpScale: 0.8 }), tip = Phy('#e0788a', { roughness: 0.5 });
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.18 + (i % 3) * 0.08, y = -0.1 - (i % 4) * 0.18, nut = new THREE.Group(); nut.add(mesh(SPH, shell, 0, [0.5, 0.72, 0.5])); nut.add(mesh(new THREE.SphereGeometry(0.1, 10, 8), tip, -0.3)); nut.position.set(Math.cos(a) * r, y, Math.sin(a) * r); nut.rotation.set(Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4); g.add(nut); const st = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.45, 5), CALYX, 0.2); st.position.set(Math.cos(a) * r * 0.4, 0.15 + y * 0.2, Math.sin(a) * r * 0.4); g.add(st); } }, 0.5),
+};
+const makeFruit = (kind, s = 1) => (BUILDERS[kind] || BUILDERS.lemon)(s);
 const GLASSDROP = Phy('#ffffff', { roughness: 0, transparent: true, opacity: 0.55, clearcoat: 1, envMapIntensity: 2.6 });
 const sunMat = () => new THREE.SpriteMaterial({ map: glowTexture('rgba(255,240,170,1)', 'rgba(255,240,170,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 
@@ -89,13 +119,14 @@ export function createProcess(ctx) {
   const bc = new THREE.CatmullRomCurve3([V(-14, 1.2, -1.5), V(-7, 2.8, -0.4), V(-1, 3.3, 0.5), V(5, 2.6, -0.5), V(14, 3.4, -1.5)]);
   const bark = Std('#6d4b2f', { roughness: 0.95, bumpMap: peelBump, bumpScale: 1.5 }); g1.add(new THREE.Mesh(new THREE.TubeGeometry(bc, 90, 0.24, 12), bark));
   const sway = [];
-  for (let i = 0; i < 84; i++) { const t = 0.02 + (i / 84) * 0.96, p = bc.getPoint(t), side = i % 2 ? 1 : -1, d = V((rnd() - 0.5) * 0.9, -0.15 + rnd() * 0.7, side * (0.5 + rnd() * 0.9)).normalize(), piv = new THREE.Group(); piv.position.copy(p); piv.quaternion.setFromUnitVectors(V(0, 1, 0), d); piv.rotateY(rnd() * 6); piv.userData = { q: piv.quaternion.clone(), ph: rnd() * 6, k: 0.04 + rnd() * 0.05 };
-    const l = leaf(0.9 + rnd() * 0.9); piv.add(l); g1.add(piv); sway.push(piv);
+  for (let i = 0; i < 52; i++) { const t = 0.02 + (i / 52) * 0.96, p = bc.getPoint(t), side = i % 2 ? 1 : -1, d = V((rnd() - 0.5) * 0.9, -0.15 + rnd() * 0.7, side * (0.5 + rnd() * 0.9)).normalize(), piv = new THREE.Group(); piv.position.copy(p); piv.quaternion.setFromUnitVectors(V(0, 1, 0), d); piv.rotateY(rnd() * 6); piv.userData = { q: piv.quaternion.clone(), ph: rnd() * 6, k: 0.04 + rnd() * 0.05 };
+    const l = leaf(0.8 + rnd() * 0.6); piv.add(l); g1.add(piv); sway.push(piv);
     if (i % 5 === 0) { const dr = new THREE.Mesh(new THREE.SphereGeometry(0.07 + rnd() * 0.03, 14, 10), GLASSDROP), a = 0.3 + rnd() * 0.5; dr.position.set((rnd() - 0.5) * 0.15, a * 1.8 * l.scale.y, a * a * 0.4 * l.scale.y + 0.05); dr.scale.y = 1.3; piv.add(dr); } }
-  [0.2, 0.31, 0.43, 0.55, 0.67, 0.79, 0.9].forEach((t, i) => { const p = bc.getPoint(t), piv = new THREE.Group(); piv.position.copy(p); piv.userData = { ph: i * 1.7, rz: 1 }; const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.9, 8), CALYX); st.position.y = -0.45; piv.add(st);
-    const f = hv(lemon(1.25 + (i % 3) * 0.1)); f.position.set(0, -1.45, 0); f.rotation.z = 0.15 * (i % 2 ? 1 : -1); f.userData.base = f.scale.x; piv.add(f); const lf = leaf(1.1); lf.position.set(0, -0.1, 0.05); lf.rotation.set(2.3, 0.4, 0.2 + i); piv.add(lf); g1.add(piv); sway.push(piv); });
-  { const piv = new THREE.Group(); piv.position.copy(bc.getPoint(0.5)); piv.userData = { ph: 0.4, rz: 1 }; const str = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.5, 6), Std('#d8c9a8')); str.position.y = -0.75; piv.add(str);
-    const tag = new THREE.Mesh(new THREE.CircleGeometry(0.85, 48), new THREE.MeshStandardMaterial({ map: badgeTex, roughness: 0.5, side: THREE.DoubleSide, transparent: true })); tag.position.set(0, -2.3, 0.02); piv.add(tag); g1.add(piv); sway.push(piv); }
+  ORCHARD.forEach((kind, i) => { const t = 0.07 + (i / (ORCHARD.length - 1)) * 0.86 + (rnd() - 0.5) * 0.015, p = bc.getPoint(t), piv = new THREE.Group(); piv.position.copy(p); piv.position.z += (i % 2 ? 0.25 : -0.2); piv.userData = { ph: i * 1.7, rz: 1 };
+    const f = hv(makeFruit(kind, 1.5 + rnd() * 0.35)), L = 0.45 + rnd() * 0.75, half = (f.userData.h || 0.55) * f.scale.x; const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, L, 8), CALYX); st.position.y = -L / 2; piv.add(st);
+    f.position.set(0, -L - half * 0.92, 0); f.rotation.y = rnd() * 6; f.userData.base = f.scale.x; piv.add(f); const lf = leaf(1.0); lf.position.set(0, -0.05, 0.05); lf.rotation.set(2.3, 0.4, 0.2 + i); piv.add(lf); g1.add(piv); sway.push(piv); });
+  { const piv = new THREE.Group(); piv.position.copy(bc.getPoint(0.5)); piv.userData = { ph: 0.4, rz: 1 }; const str = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 3.6, 6), Std('#d8c9a8')); str.position.y = -1.8; piv.add(str);
+    const tag = new THREE.Mesh(new THREE.CircleGeometry(0.85, 48), new THREE.MeshStandardMaterial({ map: badgeTex, roughness: 0.5, side: THREE.DoubleSide, transparent: true })); tag.position.set(0, -4.4, 0.4); piv.add(tag); g1.add(piv); sway.push(piv); }
   for (let k = 0; k < 2; k++) { const plant = new THREE.Group(); plant.position.set(5.5 + k * 3.2, GY, 1.6 - k * 0.6); g1.add(plant);
     const mound = new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 12, 0, 6.283, 0, 1.3), Std('#5b3d26', { roughness: 1 })); mound.scale.y = 0.4; plant.add(mound);
     for (let j = 0; j < 8; j++) { const l = leaf(0.6 + rnd() * 0.3), a = (j / 8) * 6.283; l.position.set(Math.cos(a) * 0.3, 0.3, Math.sin(a) * 0.3); l.rotation.set(Math.sin(a) * 1.15 + 0.15, 0, -Math.cos(a) * 1.15); plant.add(l); }
@@ -112,9 +143,9 @@ export function createProcess(ctx) {
   const brim = new THREE.Mesh(new THREE.TorusGeometry(2.99, 0.13, 14, 72), Std('#b98443', { roughness: 0.7 })); brim.rotation.x = Math.PI / 2; brim.position.y = 2.35; basket.add(brim);
   const handle = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-3, 2.35, 0), V(-2.2, 4.4, 0), V(0, 5.2, 0), V(2.2, 4.4, 0), V(3, 2.35, 0)]), 40, 0.14, 10), Std('#b98443', { roughness: 0.7 })); basket.add(handle);
   const slots = []; [[0.75, 7, 1.8], [1.3, 7, 1.7], [1.85, 6, 1.5], [2.4, 5, 1.2], [2.95, 3, 0.7], [3.4, 1, 0.1]].forEach(([y, n, r], L) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + L * 0.7 + rnd() * 0.3; slots.push({ x: Math.cos(a) * r * (n === 1 ? 0 : 1), y, z: Math.sin(a) * r * (n === 1 ? 0 : 1) }); } });
-  const fruitsB = slots.map((sl, k) => { const kind = k % 3 === 0 ? 'lemon' : 'strawberry', f = hv(kind === 'lemon' ? lemon(0.95 + rnd() * 0.15) : berry(0.9 + rnd() * 0.15)); f.userData.base = f.scale.x; f.userData.t0 = 0.03 + (k / slots.length) * 0.82 + rnd() * 0.02; f.userData.sx = (rnd() - 0.5) * 6; f.userData.sz = (rnd() - 0.5) * 4; f.userData.rot = [rnd() * 6, rnd() * 6, rnd() * 6]; f.userData.tr = [rnd() * 6, rnd() * 6, rnd() * 6]; basket.add(f); return { f, sl }; });
+  const fruitsB = slots.map((sl, k) => { const kind = k % 4 === 0 ? 'strawberry' : ORCHARD[(k * 3) % ORCHARD.length], f = hv(makeFruit(kind, 0.85 + rnd() * 0.15)); f.userData.base = f.scale.x; f.userData.t0 = 0.03 + (k / slots.length) * 0.82 + rnd() * 0.02; f.userData.sx = (rnd() - 0.5) * 6; f.userData.sz = (rnd() - 0.5) * 4; f.userData.rot = [rnd() * 6, rnd() * 6, rnd() * 6]; f.userData.tr = [rnd() * 6, rnd() * 6, rnd() * 6]; basket.add(f); return { f, sl }; });
   for (let k = 0; k < 6; k++) { const l = leaf(1.3), a = k * 1.1; l.position.set(Math.cos(a) * 4.4, GY + 0.05, Math.sin(a) * 4.4); l.rotation.set(1.45, 0, a); g2.add(l); }
-  [[-5.2, 0.5], [5.6, 1.4], [-4, 3.3]].forEach(([x, z], k) => { const f = hv(k === 1 ? lemon(1) : berry(0.95)); f.position.set(x, GY + 0.5, z); f.rotation.set(k * 1.3, k, 1.4); f.userData.base = f.scale.x; g2.add(f); });
+  [[-5.2, 0.5], [5.6, 1.4], [-4, 3.3]].forEach(([x, z], k) => { const f = hv(makeFruit(['mango', 'orange', 'dragonfruit'][k], 1)); f.position.set(x, GY + 0.5, z); f.rotation.set(k * 1.3, k, 1.4); f.userData.base = f.scale.x; g2.add(f); });
   upd[1] = (u, t, dt) => { fruitsB.forEach(({ f, sl }) => { const d = f.userData, T = d.t0, dur = 0.12, e = clamp((u - T) / dur), b = (u - T - dur) / 0.07;
       f.visible = u > T - 0.002 || stages[1].userData.done; if (!f.visible) return; const fallY = 12;
       if (e < 1) { const q = e * e; f.position.set(lerp(sl.x + d.sx, sl.x, easeOut(e)), lerp(fallY, sl.y, q), lerp(sl.z + d.sz, sl.z, easeOut(e))); f.rotation.set(lerp(d.rot[0] + 5, d.tr[0], e), lerp(d.rot[1] + 4, d.tr[1], e), lerp(d.rot[2] + 5, d.tr[2], e)); f.scale.setScalar(d.base); }
@@ -220,7 +251,7 @@ export function createProcess(ctx) {
   const orbit = (o, a, R, h, lx, ly, lz) => { o.pos.set(lx + Math.sin(a) * R, h, lz + Math.cos(a) * R); o.look.set(lx, ly, lz); };
   function shot(i, u, fit, o) {
     const K = fit > 1 ? fit * 1.25 : 1, e = u * u * (3 - 2 * u);
-    if (i === 0) orbit(o, lerp(-0.3, 0.25, e), lerp(22, 15, e) * K, lerp(1.4, 2.6, e), lerp(-3.5, 3.5, e), lerp(-0.6, 0.4, e), 0);
+    if (i === 0) orbit(o, lerp(-0.3, 0.25, e), lerp(22, 15, e) * K, lerp(1.2, 2.2, e), lerp(-7, -0.5, e), lerp(0.2, 1.0, e), 0);
     else if (i === 1) orbit(o, lerp(0.7, -0.45, e), lerp(19, 13, e) * K, lerp(8, 3.6, e), 0, lerp(-0.4, 0.8, e), 0);
     else if (i === 2) orbit(o, lerp(-1.0, 0.95, e), lerp(19, 11.5, e) * K, lerp(5.6, 3.4, e), 0, lerp(1.4, 0.9, e), 0);
     else if (i === 3) orbit(o, lerp(-0.8, 1.7, e), lerp(21, 13, e) * K, lerp(4, 6.5, e), 0, -0.5, 0);

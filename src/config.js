@@ -61,8 +61,23 @@ export const PROCESS = [
   { title: { fr: 'La vitrine', en: 'The display' }, bg: '#fecd33',
     line: { fr: 'Le gelato repose à la bonne température, puis rejoint la vitrine. Il ne reste plus qu’à choisir.', en: 'The gelato rests at the perfect temperature, then joins the display case. All that is left is to choose.' } },
 ];
+/** Fruit catalogue shown in the orchard and basket. Replace / extend with the client's real list: `ORCHARD` is the order they hang on the branch
+ *  (each id needs a matching builder in src/stations/process.js → BUILDERS). */
+const F = (fr, en, nfr, nen) => ({ name: { fr, en }, note: { fr: 'Bio · ' + nfr, en: 'Organic · ' + nen } });
 export const FRUITS = {
-  lemon:      { name: { fr: 'Citron', en: 'Lemon' },           note: { fr: 'Bio · zeste non traité, acidité vive', en: 'Organic · untreated zest, bright acidity' }, color: '#ffd92e' },
-  strawberry: { name: { fr: 'Fraise', en: 'Strawberry' },      note: { fr: 'Bio · cultivée sans pesticides de synthèse', en: 'Organic · grown without synthetic pesticides' }, color: '#e0173e' },
-  pistachio:  { name: { fr: 'Pistache', en: 'Pistachio' },     note: { fr: 'Bio · sélectionnée à la main', en: 'Organic · hand selected' }, color: '#a8c96d' },
+  lemon: F('Citron', 'Lemon', 'zeste non traité, acidité vive', 'untreated zest, bright acidity'),
+  orange: F('Orange', 'Orange', 'juteuse, mûrie au soleil', 'juicy, sun-ripened'),
+  mango: F('Mangue', 'Mango', 'fondante et parfumée', 'melting and fragrant'),
+  peach: F('Pêche', 'Peach', 'cueillie à maturité', 'picked at peak ripeness'),
+  apricot: F('Abricot', 'Apricot', 'sucré, légèrement acidulé', 'sweet with a gentle tang'),
+  pear: F('Poire', 'Pear', 'tendre et douce', 'tender and sweet'),
+  apple: F('Pomme', 'Apple', 'croquante, sans traitement de synthèse', 'crisp, no synthetic treatment'),
+  cherry: F('Cerise', 'Cherry', 'cueillie à la main', 'hand picked'),
+  pomegranate: F('Grenade', 'Pomegranate', 'grains rubis, riches en saveur', 'ruby seeds, rich in flavor'),
+  dragonfruit: F('Fruit du dragon', 'Dragon fruit', 'chair parfumée et colorée', 'fragrant, vivid flesh'),
+  pricklypear: F('Figue de Barbarie', 'Prickly pear', 'douce, typique du Maroc', 'sweet, a Moroccan classic'),
+  fig: F('Figue', 'Fig', 'moelleuse et miellée', 'soft and honeyed'),
+  pistachio: F('Pistache', 'Pistachio', 'sélectionnée à la main', 'hand selected'),
+  strawberry: F('Fraise', 'Strawberry', 'cultivée sans pesticides de synthèse', 'grown without synthetic pesticides'),
 };
+export const ORCHARD = ['orange', 'lemon', 'mango', 'peach', 'cherry', 'pear', 'dragonfruit', 'apricot', 'pistachio', 'apple', 'pricklypear', 'pomegranate', 'fig', 'lemon', 'orange', 'mango', 'cherry', 'peach', 'apricot', 'pear'];

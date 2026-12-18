@@ -38,3 +38,4 @@ before they even reach the counter — and every visit is something they'll shar
 - Non fait : vrais éléments de marque (logo, couleurs, photos : à fournir par le client), filtres allergènes/italien (non demandé), réalité augmentée (nécessite export GLB/USDZ).
 
 - Scène « Du verger à la coupe » remplace le laboratoire (5 étapes : verger bio, récolte, mélange, turbinage, vitrine). Les mentions « bio » sont génériques : à confirmer avec les vrais fournisseurs. Cartes cadeaux retirées.
+- Fruits du verger : liste dans `ORCHARD` / `FRUITS` (`src/config.js`) ; chaque fruit a un modèle 3D dans `BUILDERS` (`src/stations/process.js`). Pour la vraie liste du client, ajouter/retirer des ids et, si besoin, un nouveau modèle.
