@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Capriso · Espace gérant</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;background:#fff3e6;color:#2b1a1f;margin:0;padding:24px}
+main{max-width:760px;margin:0 auto;display:grid;gap:18px}
+h1{font-family:Georgia,serif;margin:0}
+section{background:#fff;border-radius:20px;padding:20px;display:grid;gap:12px;box-shadow:0 10px 30px -18px #0005}
+h2{margin:0;font-size:1rem;text-transform:uppercase;letter-spacing:.12em;color:#e8743b}
+label{display:grid;gap:4px;font-weight:700;font-size:.85rem}
+input,select,textarea{font:inherit;padding:9px 11px;border:2px solid #2b1a1f22;border-radius:12px;width:100%;box-sizing:border-box}
+.row{display:grid;grid-template-columns:90px 1fr 1fr 90px;gap:8px;align-items:center}
+.row input[type=checkbox]{width:auto}
+.checks{display:flex;flex-wrap:wrap;gap:12px}.checks label{display:flex;align-items:center;gap:6px;font-weight:600}.checks input{width:auto}
+button{font:inherit;font-weight:800;border:0;border-radius:99px;padding:11px 20px;background:#2b1a1f;color:#fff;cursor:pointer}
+button.alt{background:#e8743b}
+.bar{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:12px}
+small{color:#6f565c}
+</style></head><body><main>
+<h1>Espace gérant · Capriso</h1>
+<small>Modifiez les infos du site, puis cliquez « Télécharger shop.json » et remplacez le fichier <code>public/shop.json</code> (ou envoyez-le à votre développeur). Aucune donnée n'est envoyée ailleurs.</small>
+<section><h2>Aujourd'hui</h2>
+<label>Parfum du jour<select id="fod"></select></label>
+<div><b>Épuisés</b><div class="checks" id="sold"></div></div>
+<label>Annonce (FR)<input id="annFr" placeholder="Ex. Fermé exceptionnellement lundi"></label>
+<label>Annonce (EN)<input id="annEn"></label></section>
+<section><h2>Horaires</h2><label>Fuseau horaire<input id="tz"></label><div id="hours"></div><small id="now"></small></section>
+<section><h2>Coordonnées</h2>
+<label>Adresse<input id="address"></label><label>Lien Google Maps<input id="mapsUrl"></label>
+<label>Téléphone<input id="phone"></label><label>Email<input id="email"></label><label>WhatsApp (chiffres, avec indicatif)<input id="whatsapp"></label>
+<label>Instagram (URL)<input id="igUrl"></label><label>Instagram (@pseudo)<input id="igHandle"></label></section>
+<section><h2>Mur photos</h2><small>Une photo par ligne : <code>/photos/glace1.jpg | légende FR | caption EN | lien</code></small><textarea id="photos" rows="5"></textarea></section>
+<section><h2>Carte de fidélité &amp; demandes</h2>
+<label>Passages pour 1 glace offerte<input id="every" type="number" min="3" max="20"></label><label>Code PIN équipe<input id="pin"></label>
+<label>Endpoint des formulaires (URL, optionnel)<input id="endpoint"></label><label>Email de réception<input id="reqEmail"></label><label>WhatsApp de réception<input id="reqWa"></label></section>
+<div class="bar"><button id="dl">Télécharger shop.json</button><button class="alt" id="cp">Copier le JSON</button><button class="alt" id="reload">Recharger l'actuel</button></div>
+<script type="module">
+import { DEFAULTS, DAYS, loadShop, openStatus } from '/src/shop.js';
+import { FLAVORS } from '/src/config.js';
+const $ = id => document.getElementById(id), LN = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'], ORDER = [1,2,3,4,5,6,0];
+$('fod').innerHTML = '<option value="">—</option>' + FLAVORS.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+$('sold').innerHTML = FLAVORS.map(f => `<label><input type="checkbox" value="${f.id}"> ${f.name}</label>`).join('');
+$('hours').innerHTML = ORDER.map(d => `<div class="row" data-d="${DAYS[d]}"><b>${LN[d]}</b><input type="time" class="o"><input type="time" class="c"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="x"> fermé</label></div>`).join('');
+let cur = structuredClone(DEFAULTS);
+function fill(s) {
+  cur = s; $('fod').value = s.flavorOfDay || ''; document.querySelectorAll('#sold input').forEach(i => i.checked = s.soldOut.includes(i.value));
+  $('annFr').value = s.announcement.fr; $('annEn').value = s.announcement.en; $('tz').value = s.timezone;
+  document.querySelectorAll('#hours .row').forEach(r => { const h = s.hours[r.dataset.d]; r.querySelector('.x').checked = !h; r.querySelector('.o').value = h?.[0] || '12:00'; r.querySelector('.c').value = h?.[1] || '22:00'; });
+  for (const k of ['address','mapsUrl','phone','email','whatsapp']) $(k).value = s[k]; $('igUrl').value = s.instagram.url; $('igHandle').value = s.instagram.handle;
+  $('photos').value = s.photos.map(p => [p.src, p.caption?.fr || '', p.caption?.en || '', p.link || ''].join(' | ')).join('\n');
+  $('every').value = s.loyalty.every; $('pin').value = s.loyalty.pin; $('endpoint').value = s.requests.endpoint; $('reqEmail').value = s.requests.email; $('reqWa').value = s.requests.whatsapp; status();
+}
+function collect() {
+  const hours = {}; document.querySelectorAll('#hours .row').forEach(r => { if (!r.querySelector('.x').checked) hours[r.dataset.d] = [r.querySelector('.o').value, r.querySelector('.c').value]; });
+  const photos = $('photos').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(a => ({ src: a[0], caption: { fr: a[1] || '', en: a[2] || a[1] || '' }, link: a[3] || '' }));
+  return { ...cur, flavorOfDay: $('fod').value || null, soldOut: [...document.querySelectorAll('#sold input:checked')].map(i => i.value),
+    announcement: { fr: $('annFr').value, en: $('annEn').value }, timezone: $('tz').value || 'Europe/Paris', hours,
+    address: $('address').value, mapsUrl: $('mapsUrl').value, phone: $('phone').value, email: $('email').value, whatsapp: $('whatsapp').value,
+    instagram: { url: $('igUrl').value, handle: $('igHandle').value }, photos,
+    loyalty: { ...cur.loyalty, every: +$('every').value || 10, pin: $('pin').value || '1234' },
+    requests: { endpoint: $('endpoint').value, email: $('reqEmail').value, whatsapp: $('reqWa').value } };
+}
+function status() { try { const st = openStatus(collect()); $('now').textContent = st ? (st.open ? `Aperçu : ouvert maintenant (jusqu'à ${st.closeAt})` : `Aperçu : fermé (réouvre à ${st.next.at})`) : 'Aucun horaire défini'; } catch { $('now').textContent = 'Fuseau horaire invalide'; } }
+document.addEventListener('input', status);
+const json = () => JSON.stringify(collect(), null, 2);
+$('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json()], { type: 'application/json' })); a.download = 'shop.json'; a.click(); };
+$('cp').onclick = async () => { await navigator.clipboard.writeText(json()); $('cp').textContent = 'Copié ✓'; setTimeout(() => $('cp').textContent = 'Copier le JSON', 1500); };
+$('reload').onclick = async () => fill(await loadShop());
+fill(await loadShop());
+</script></main></body></html>

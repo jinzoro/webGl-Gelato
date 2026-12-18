@@ -22,10 +22,11 @@
     <div class="top-r">
       <button class="pill" id="langBtn" aria-label="Langue / Language" data-cursor="Lang">EN</button>
       <button class="pill" id="mute" aria-label="Sound" data-cursor="Sound" data-i18n="nav.sound">♪ son</button>
-      <button class="pill" id="orderBtn" data-cursor="Order"><span data-i18n="nav.order">Commande</span> <b id="orderCount">0</b></button>
+      <button class="pill status" id="openBadge" data-go="5" hidden></button>
       <button class="pill solid" id="menuBtn" data-cursor="Menu" data-i18n="nav.menu">Menu</button>
     </div>
   </header>
+  <div class="announce" id="announce" hidden></div>
 
   <nav class="rail" id="rail" aria-label="Scenes"></nav>
 
@@ -50,7 +51,7 @@
     <div class="cup-panel r" style="--i:3">
       <p class="eyebrow"><span data-i18n="cup.title">Votre coupe</span> · <b id="cupCount">0</b>/3</p>
       <p id="cupList"></p>
-      <div class="cta"><button class="btn small" id="cupOrder" data-cursor="Add" data-i18n="cup.order"></button><button class="btn small ghost" id="cupClear" data-cursor="Clear" data-i18n="cup.clear"></button></div>
+      <div class="cta"><button class="btn small" id="cupShare" data-cursor="Share" data-i18n="cup.share"></button><button class="btn small ghost" id="cupClear" data-cursor="Clear" data-i18n="cup.clear"></button></div>
     </div>
   </section>
 
@@ -74,7 +75,6 @@
       <div class="cta r" style="--i:4">
         <button class="btn small ghost" id="fmPrev" data-cursor="Prev" data-i18n="fm.prev"></button>
         <button class="btn small ghost" id="fmNext" data-cursor="Next" data-i18n="fm.next"></button>
-        <button class="btn small" id="fmAdd" data-cursor="Add" data-i18n="fm.add"></button>
       </div>
     </div>
   </section>
@@ -90,14 +90,24 @@
 
   <!-- 5 · finale -->
   <section class="scene" id="s-finale">
-    <div class="block left">
+    <div class="block left fin">
       <p class="eyebrow r" style="--i:0" data-i18n="end.eyebrow"></p>
       <h2 class="r" style="--i:1" data-i18n="end.title"></h2>
       <div class="info r" style="--i:2">
-        <div><b data-i18n="end.addr"></b><span data-i18n="end.addrv"></span></div>
-        <div><b data-i18n="end.hours"></b><span data-i18n="end.hoursv"></span></div>
+        <div><b data-i18n="end.addr"></b><span id="addrTxt"></span></div>
+        <details class="hours"><summary><b data-i18n="end.hours"></b><span id="hoursNow"></span></summary><ul id="hoursList"></ul></details>
       </div>
-      <div class="cta r" style="--i:3"><a class="btn" id="igLink" target="_blank" rel="noopener" data-cursor="Open" data-i18n="end.ig"></a><button class="btn ghost" data-go="0" data-cursor="Top" data-i18n="end.top"></button></div>
+      <div class="cta r" style="--i:3">
+        <a class="btn" id="igLink" target="_blank" rel="noopener" data-i18n="end.ig"></a>
+        <a class="btn ghost" id="mapLink" target="_blank" rel="noopener" hidden data-i18n="end.map"></a>
+        <button class="btn ghost" data-go="0" data-i18n="end.top"></button>
+      </div>
+      <div class="services r" style="--i:4">
+        <button class="chip" data-modal="loyalty">★ <span data-i18n="svc.loyalty"></span></button>
+        <button class="chip" data-modal="gift">🎁 <span data-i18n="svc.gift"></span></button>
+        <button class="chip" data-modal="events">🎉 <span data-i18n="svc.events"></span></button>
+        <button class="chip" data-modal="news">✉ <span data-i18n="svc.news"></span></button>
+      </div>
     </div>
   </section>
 </div>
@@ -108,16 +118,7 @@
   <p class="menu-foot">Capriso — Passione di Gelato</p>
 </div>
 
-<aside id="drawer" aria-hidden="true">
-  <div class="dr-head"><h3 data-i18n="drawer.title"></h3><button class="pill" id="drawerClose" data-cursor="Close" data-i18n="drawer.close"></button></div>
-  <ul id="drawerList"></ul>
-  <div class="dr-foot">
-    <div class="dr-total" id="drawerTotal"></div>
-    <button class="btn big" id="drawerSend" data-cursor="Open" data-i18n="drawer.send"></button>
-    <p class="fine" data-i18n="drawer.note"></p>
-  </div>
-</aside>
-<div id="scrim"></div>
+<div id="modal" aria-hidden="true"><div class="m-scrim" data-close></div><div class="m-card" role="dialog" aria-modal="true"><button class="pill m-x" data-close data-i18n="m.close"></button><div id="mBody"></div></div></div>
 
 <div id="curtain"></div>
 <div id="tip"></div>

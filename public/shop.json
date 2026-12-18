@@ -1,0 +1,20 @@
+{
+  "_note": "Edit via /admin.html or by hand, then redeploy. Hours/address below are SAMPLE placeholders.",
+  "flavorOfDay": "pistacchio",
+  "soldOut": [],
+  "announcement": { "fr": "", "en": "" },
+  "address": "",
+  "mapsUrl": "",
+  "phone": "",
+  "email": "",
+  "whatsapp": "",
+  "timezone": "Europe/Paris",
+  "hours": {
+    "mon": ["12:00", "22:00"], "tue": ["12:00", "22:00"], "wed": ["12:00", "22:00"], "thu": ["12:00", "22:00"],
+    "fri": ["12:00", "23:00"], "sat": ["12:00", "23:00"], "sun": ["12:00", "22:00"]
+  },
+  "instagram": { "url": "https://www.instagram.com/capriso_passionedigelato/", "handle": "@capriso_passionedigelato" },
+  "photos": [],
+  "loyalty": { "enabled": true, "every": 10, "pin": "1234", "url": "" },
+  "requests": { "endpoint": "", "email": "", "whatsapp": "" }
+}

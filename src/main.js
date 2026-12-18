@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BRAND, FLAVORS, FORMATS, SCENES, MOVE_LEN, SPRINKLES, ORDER, INGREDIENTS, FLAVOR_OF_DAY } from './config.js';
-import { t as tr, L, cur as curLabel, lang, setLang, onLang, applyStatic } from './i18n.js';
+import { BRAND, FLAVORS, FORMATS, SCENES, MOVE_LEN, SPRINKLES, INGREDIENTS } from './config.js';
+import { loadShop, openStatus, DAYS } from './shop.js';
+import { t as tr, L, cur as curLabel, lang, setLang, onLang, applyStatic, days, statusText } from './i18n.js';
 import { uTime, easeInOut, clamp } from './materials.js';
 import { sfx, toggleMute, isMuted } from './audio.js';
 import { createHero } from './stations/hero.js';
@@ -50,12 +51,13 @@ addEventListener('pointerup', e => {
   input.down = false; cursorEl.classList.remove('down');
 });
 document.addEventListener('pointerleave', () => { input.over = false; });
+const SHOP = await loadShop();
 const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
 const ctx = {
-  camera, scene, input, scrollVel: 0,
+  camera, scene, input, shop: SHOP, scrollVel: 0,
   ray: (x, y) => { ray.setFromCamera(v2.set(x, y), camera); return ray; },
   setCursor: name => { if (name) stCursor = name; },
-  setTip: f => { const el = $('tip'); if (!f) el.classList.remove('show'); else { el.innerHTML = `<b>${f.name}</b><span>${L(f.note)}</span>${f.id === FLAVOR_OF_DAY ? `<span style="display:block;margin-top:4px;color:#e8743b;font-weight:800">★ ${tr('tip.today')}</span>` : ''}`; el.classList.add('show'); } },
+  setTip: f => { const el = $('tip'); if (!f) el.classList.remove('show'); else { el.innerHTML = `<b>${f.name}</b><span>${L(f.note)}</span>${f.id === SHOP.flavorOfDay ? `<span style="display:block;margin-top:4px;color:#e8743b;font-weight:800">★ ${tr('tip.today')}</span>` : ''}${SHOP.soldOut.includes(f.id) ? `<span style="display:block;margin-top:4px;color:#b3002d;font-weight:800">${tr('tip.soldout')}</span>` : ''}`; el.classList.add('show'); } },
   toast: msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); },
 };
 const toast = ctx.toast;
@@ -137,12 +139,9 @@ function buildNav() {
     const b = document.createElement('button'); b.setAttribute('aria-label', label); b.dataset.go = i; b.dataset.cursor = label; b.innerHTML = `<span>${label}</span>`; b.classList.toggle('on', i === domActive); $('rail').append(b);
   });
 }
-const drawer = $('drawer'), scrim = $('scrim');
-const openDrawer = () => { drawer.classList.add('open'); scrim.classList.add('on'); drawer.setAttribute('aria-hidden', 'false'); sfx.pop(520); };
-const closeDrawer = () => { drawer.classList.remove('open'); scrim.classList.remove('on'); drawer.setAttribute('aria-hidden', 'true'); };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeMenu(); closeDrawer(); }
-  if (drawer.classList.contains('open') || menu.classList.contains('open')) return;
+  if (e.key === 'Escape') { closeMenu(); closeModal(); }
+  if (modalEl.classList.contains('open') || menu.classList.contains('open') || /input|textarea|select/i.test(e.target.tagName)) return;
   if (['ArrowRight', 'PageDown'].includes(e.key)) jumpTo(Math.min(SCENES.length - 1, themeIdx + 1));
   if (['ArrowLeft', 'PageUp'].includes(e.key)) jumpTo(Math.max(0, themeIdx - 1));
 });
@@ -150,29 +149,94 @@ const setMuteLabel = () => { $('mute').textContent = isMuted() ? tr('nav.soundof
 $('mute').onclick = () => { toggleMute(); setMuteLabel(); };
 
 /* ------------------------------------------------------------------ *
- *  Order cart + WhatsApp checkout
+ *  Shop info: open/closed badge, hours, address, announcement, SEO data
  * ------------------------------------------------------------------ */
-const cart = [];
-const money = n => ORDER.currency + n.toFixed(2).replace('.', lang === 'fr' ? ',' : '.');
-const itemLabel = it => it.kind === 'cup' ? `${tr('cart.cup')} : ${it.names.join(' · ')}` : (f => `${f.name} — ${L(f.sub)}`)(FORMATS.find(x => x.id === it.id));
-const itemPrice = it => (ORDER.pricePerScoop != null && it.kind === 'cup' ? it.names.length * ORDER.pricePerScoop : null);
-function renderCart() {
-  $('orderCount').textContent = cart.length;
-  $('drawerList').innerHTML = cart.length ? cart.map((it, i) => `<li><div><b>${it.kind === 'cup' ? tr('cart.cup') : 'Format'}</b>${itemLabel(it).replace(/^[^:]+ : /, it.kind === 'cup' ? '' : '')}${itemPrice(it) != null ? ' · ' + money(itemPrice(it)) : ''}</div><button data-rm="${i}" data-cursor="Remove">${tr('drawer.remove')}</button></li>`).join('') : `<li class="dr-empty">${tr('drawer.empty')}</li>`;
-  const priced = cart.map(itemPrice); $('drawerTotal').textContent = ORDER.pricePerScoop != null && cart.length ? `${tr('drawer.total')} : ${money(priced.reduce((a, b) => a + (b || 0), 0))}` : '';
+$('igLink').href = SHOP.instagram.url || BRAND.instagram;
+function renderStatus() {
+  const st = openStatus(SHOP), badge = $('openBadge');
+  badge.hidden = !st; if (!st) { $('hoursNow').textContent = ''; return; }
+  badge.innerHTML = `<i class="dot ${st.open ? 'on' : ''}"></i>${statusText(st)}`;
+  $('hoursNow').textContent = statusText(st);
 }
-function addToCart(item) {
-  cart.push(item); renderCart(); const b = $('orderBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); sfx.chime(3);
+function renderShopInfo() {
+  $('addrTxt').textContent = SHOP.address || tr('end.addrv');
+  const ds = days('short'), order = [1, 2, 3, 4, 5, 6, 0];
+  $('hoursList').innerHTML = DAYS.some(d => SHOP.hours[d]) ? order.map(d => `<li><span>${ds[d]}</span><span>${SHOP.hours[DAYS[d]] ? SHOP.hours[DAYS[d]].join(' – ') : tr('closed')}</span></li>`).join('') : `<li>${tr('end.hoursv')}</li>`;
+  const map = SHOP.mapsUrl || (SHOP.address ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(SHOP.address) : '');
+  $('mapLink').hidden = !map; if (map) $('mapLink').href = map;
+  const an = L(SHOP.announcement); $('announce').hidden = !an; $('announce').textContent = an || '';
 }
-$('orderBtn').onclick = openDrawer; $('drawerClose').onclick = closeDrawer; scrim.onclick = closeDrawer;
-$('drawerList').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { cart.splice(+b.dataset.rm, 1); renderCart(); sfx.plop(); } });
-$('drawerSend').onclick = () => {
-  if (!cart.length) return toast(tr('drawer.empty'));
-  const total = ORDER.pricePerScoop != null ? '\n' + $('drawerTotal').textContent : '';
-  const text = tr('wa.hello') + '\n' + cart.map(it => '• ' + itemLabel(it) + (itemPrice(it) != null ? ' (' + money(itemPrice(it)) + ')' : '')).join('\n') + total;
-  window.open(`https://wa.me/${ORDER.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-};
-$('igLink').href = BRAND.instagram;
+setInterval(renderStatus, 60000);
+(function seoData() {
+  const ld = { '@context': 'https://schema.org', '@type': 'IceCreamShop', name: 'Capriso — Passione di Gelato', url: location.origin, sameAs: [SHOP.instagram.url || BRAND.instagram] };
+  if (SHOP.address) ld.address = SHOP.address; if (SHOP.phone) ld.telephone = SHOP.phone;
+  const spec = DAYS.filter(d => SHOP.hours[d]).map(d => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: d[0].toUpperCase() + d.slice(1), opens: SHOP.hours[d][0], closes: SHOP.hours[d][1] }));
+  if (spec.length) ld.openingHoursSpecification = spec;
+  const el = document.createElement('script'); el.type = 'application/ld+json'; el.textContent = JSON.stringify(ld); document.head.append(el);
+})();
+
+/* ------------------------------------------------------------------ *
+ *  Requests (gift cards, events, newsletter): endpoint → WhatsApp → email → demo
+ * ------------------------------------------------------------------ */
+async function sendRequest(kind, fields) {
+  const R = SHOP.requests, payload = { kind, lang, page: location.href, ...fields };
+  const text = `[${kind}]\n` + Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join('\n');
+  try {
+    if (R.endpoint) { const r = await fetch(R.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload) }); if (!r.ok) throw 0; toast(tr('r.sent')); }
+    else if (R.whatsapp || SHOP.whatsapp) { window.open(`https://wa.me/${R.whatsapp || SHOP.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); toast(tr('r.sent')); }
+    else if (R.email || SHOP.email) { location.href = `mailto:${R.email || SHOP.email}?subject=${encodeURIComponent('Capriso — ' + kind)}&body=${encodeURIComponent(text)}`; toast(tr('r.sent')); }
+    else { console.info('[demo request]', payload); toast(tr('r.demo')); }
+    return true;
+  } catch { toast(tr('r.error')); return false; }
+}
+
+/* ------------------------------------------------------------------ *
+ *  Modals: loyalty card, gift cards, events, newsletter
+ * ------------------------------------------------------------------ */
+const modalEl = $('modal'), mBody = $('mBody');
+const closeModal = () => { modalEl.classList.remove('open'); modalEl.setAttribute('aria-hidden', 'true'); };
+const field = (name, label, type = 'text', extra = '') => `<label>${label}<input name="${name}" type="${type}" ${extra}></label>`;
+async function openModal(kind) {
+  let html = '';
+  if (kind === 'gift') html = `<h3>${tr('g.title')}</h3><p>${tr('g.lead')}</p><form data-kind="gift">
+    <label>${tr('g.amount')}<span class="amounts">${[10, 20, 30, 50].map((v, i) => `<label class="amt"><input type="radio" name="amount" value="${v}€" ${i === 1 ? 'checked' : ''}><span>${v} €</span></label>`).join('')}</span></label>
+    ${field('to', tr('g.to'))}${field('from', tr('g.from'))}<label>${tr('g.msg')}<textarea name="message" rows="2"></textarea></label>${field('contact', tr('g.email'), 'text', 'required')}<button class="btn big" type="submit">${tr('m.send')}</button></form>`;
+  if (kind === 'events') html = `<h3>${tr('e.title')}</h3><p>${tr('e.lead')}</p><form data-kind="events">
+    <label>${tr('e.type')}<select name="type">${[1, 2, 3, 4].map(i => `<option>${tr('e.t' + i)}</option>`).join('')}</select></label>
+    <div class="two">${field('date', tr('e.date'), 'date')}${field('guests', tr('e.guests'), 'number', 'min="1"')}</div>
+    ${field('contact', tr('e.contact'), 'text', 'required')}<label>${tr('e.msg')}<textarea name="message" rows="3"></textarea></label><button class="btn big" type="submit">${tr('m.send')}</button></form>`;
+  if (kind === 'news') html = `<h3>${tr('n.title')}</h3><p>${tr('n.lead')}</p><form data-kind="newsletter">${field('email', tr('n.email'), 'email', 'required')}<button class="btn big" type="submit">${tr('m.send')}</button></form>`;
+  if (kind === 'loyalty') html = loyaltyHTML();
+  mBody.innerHTML = html; modalEl.classList.add('open'); modalEl.setAttribute('aria-hidden', 'false'); sfx.pop(520);
+  if (kind === 'loyalty') wireLoyalty();
+}
+function loyaltyHTML() {
+  const n = SHOP.loyalty.every, a = +(localStorage.getItem('capriso.stamps') || 0);
+  return `<h3>${tr('l.title')}</h3><p>${tr('l.lead', { n })}</p>
+    <div class="stamps">${Array.from({ length: n }, (_, i) => `<i class="${i < a ? 'on' : ''}">${i === n - 1 ? '★' : ''}</i>`).join('')}</div>
+    <p class="count">${a >= n ? `<b>${tr('l.free')}</b>` : tr('l.count', { a, n })}</p>
+    <div class="qr"><canvas id="qr" width="180" height="180"></canvas><small>${tr('l.qr')}</small></div>
+    <details class="staff"><summary>${tr('l.staff')}</summary><div class="two"><input id="pin" type="password" placeholder="${tr('l.pin')}" inputmode="numeric"><button class="btn small" id="stampBtn" type="button">${a >= n ? tr('l.redeem') : tr('l.stamp')}</button></div></details>`;
+}
+async function wireLoyalty() {
+  const QR = (await import('qrcode')).default, url = SHOP.loyalty.url || location.origin + location.pathname + '?carte=1';
+  QR.toCanvas($('qr'), url, { margin: 1, width: 180, color: { dark: '#2b1a1f', light: '#ffffff' } });
+  $('stampBtn').onclick = () => {
+    if ($('pin').value !== String(SHOP.loyalty.pin)) { $('pin').value = ''; return toast(tr('l.badpin')); }
+    const n = SHOP.loyalty.every; let a = +(localStorage.getItem('capriso.stamps') || 0);
+    a = a >= n ? 0 : a + 1; localStorage.setItem('capriso.stamps', a); sfx.chime(a >= n ? 3 : 1); mBody.innerHTML = loyaltyHTML(); wireLoyalty();
+    mBody.querySelector('.staff').open = true;
+  };
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('[data-modal]'); if (m) return openModal(m.dataset.modal);
+  if (e.target.closest('[data-close]')) closeModal();
+});
+mBody.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, data = Object.fromEntries(new FormData(f)); const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+  if (await sendRequest(f.dataset.kind, data)) { sfx.chime(3); closeModal(); } btn.disabled = false;
+});
+if (new URLSearchParams(location.search).has('carte') && SHOP.loyalty.enabled) setTimeout(() => openModal('loyalty'), 1600);
 
 /* ------------------------------------------------------------------ *
  *  Scene UIs
@@ -183,10 +247,11 @@ vet.onChange = () => {
   $('cupList').textContent = names.length ? names.join(' · ') : tr('cup.empty');
 };
 $('cupClear').onclick = () => vet.clear();
-$('cupOrder').onclick = () => {
-  const names = vet.order(); if (!names) return toast(tr('cup.pick'));
-  addToCart({ kind: 'cup', names }); toast(tr('cup.added'));
-  ctx.burst(camera.localToWorld(new THREE.Vector3(1.8, -0.6, -4)), 90);
+$('cupShare').onclick = async () => {
+  const names = vet.cup.map(x => x.flavor.name); if (!names.length) return toast(tr('cup.pick'));
+  const text = tr('cup.sharetext', { x: names.join(' · ') });
+  try { if (navigator.share) await navigator.share({ title: 'Capriso', text, url: location.origin }); else { await navigator.clipboard.writeText(text + ' ' + location.origin); toast(tr('cup.shared')); } } catch {}
+  ctx.burst(camera.localToWorld(new THREE.Vector3(1.8, -0.6, -4)), 70); sfx.chime(3);
 };
 
 const lab = stations[2];
@@ -206,7 +271,6 @@ function renderFormat(i, anim) {
 fmts.onSelect = i => renderFormat(i, true);
 const goFormat = i => scrollTo({ top: dwellStart[3] + ((clamp(i, 0, FORMATS.length - 1) + 0.5) / FORMATS.length) * dwellLen[3], behavior: RM ? 'instant' : 'smooth' });
 $('fmPrev').onclick = () => goFormat(fmts.sel - 1); $('fmNext').onclick = () => goFormat(fmts.sel + 1);
-$('fmAdd').onclick = () => { addToCart({ kind: 'format', id: FORMATS[fmts.sel].id }); toast(`${tr('cart.added')} : ${FORMATS[fmts.sel].name}`); ctx.burst(camera.localToWorld(new THREE.Vector3(0, 0, -6)), 50); };
 
 const ing = stations[4], WCOL = ['#6f8f45', '#8a5a30', '#d9a800', '#d8153f', '#3b2314']; let ingIdx = 0;
 function renderIng(i, anim) {
@@ -218,7 +282,7 @@ ing.onWord = i => { ingIdx = i; renderIng(i, true); };
 /* language */
 function refreshAll() {
   setMuteLabel(); $('langBtn').textContent = lang === 'fr' ? 'EN' : 'FR';
-  buildNav(); renderFormat(fmts.sel, false); renderIng(ingIdx, false); vet.onChange(); renderCart(); vet.refreshBadge?.(); ctx.setTip(null);
+  buildNav(); renderFormat(fmts.sel, false); renderIng(ingIdx, false); vet.onChange(); renderStatus(); renderShopInfo(); vet.refreshBadge?.(); ctx.setTip(null);
 }
 $('langBtn').onclick = () => { setLang(lang === 'fr' ? 'en' : 'fr'); sfx.pop(600); };
 onLang(refreshAll);
@@ -229,7 +293,7 @@ applyStatic(); refreshAll();
  * ------------------------------------------------------------------ */
 const cursorEl = $('cursor'), cs = cursorEl.querySelector('span'); let cx = -100, cy = -100;
 document.addEventListener('pointerover', e => { domCursor = e.target.closest?.('button,a,[data-cursor]') ? '' : null; });
-const CUR = { scoop: 'Scoop', full: 'Full', stir: 'Stir' };
+const CUR = { scoop: 'Scoop', full: 'Full', stir: 'Stir', soldout: 'Soldout', view: 'View' };
 
 /* ------------------------------------------------------------------ *
  *  Main loop

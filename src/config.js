@@ -9,16 +9,6 @@ export const BRAND = {
   handle: '@capriso_passionedigelato',
 };
 
-/** Ordering: orders are sent as a pre-written WhatsApp message. Put the shop number (international format, digits only, e.g. '33612345678'). */
-export const ORDER = {
-  whatsapp: '',          // '' => WhatsApp opens and lets the customer pick the contact (demo mode)
-  pricePerScoop: null,   // e.g. 2.5 to show a running total; null hides prices
-  currency: '€',
-};
-
-/** Flavor of the day (id from FLAVORS). Shows a golden badge above its tub in the display case. Set to null to hide. */
-export const FLAVOR_OF_DAY = 'pistacchio';
-
 export const FLAVORS = [
   { id: 'pistacchio',    name: 'Pistacchio',    color: '#a9c97a', fleck: '#6f8f45', garnish: 'pistachio', note: { fr: 'Onctueuse, gourmande, d’un vert profond.', en: 'Smooth, nutty and deep green.' } },
   { id: 'fior-di-latte', name: 'Fior di Latte', color: '#fff1d8', fleck: '#f2dcb4', garnish: 'none',      note: { fr: 'Lait et crème, tout simplement. Le classique.', en: 'Pure milk and cream. The classic.' } },

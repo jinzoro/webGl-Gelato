@@ -30,3 +30,9 @@
 ## Pitch angle
 "Your gelato is an experience. Now your website is too: customers play, choose, and order from their phone
 before they even reach the counter — and every visit is something they'll share."
+
+
+## Statut
+- Fait : espace gérant (`/admin.html`), horaires + badge ouvert/fermé + itinéraire, mur photos Instagram (placeholders), carte de fidélité QR, cartes cadeaux, événements/traiteur, newsletter, parfums épuisés, SEO JSON-LD.
+- Reporté : commande & paiement en ligne (si le client le veut).
+- Non fait : vrais éléments de marque (logo, couleurs, photos : à fournir par le client), filtres allergènes/italien (non demandé), réalité augmentée (nécessite export GLB/USDZ).
